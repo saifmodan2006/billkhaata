@@ -1,29 +1,127 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-  <rect width="1200" height="630" fill="#10231c"/>
-  <rect x="70" y="70" width="1060" height="490" rx="24" fill="#f5f7f4"/>
-  <rect x="70" y="70" width="250" height="490" rx="24" fill="#10231c"/>
-  <circle cx="130" cy="140" r="30" fill="#f4c95d"/>
-  <text x="130" y="152" font-family="sans-serif" font-size="34" font-weight="800" fill="#10231c" text-anchor="middle">&#8377;</text>
-  <text x="175" y="138" font-family="sans-serif" font-size="30" font-weight="800" fill="#ffffff">BillKhaata</text>
-  <text x="175" y="166" font-family="sans-serif" font-size="16" fill="#a9c4b5">your ledger book</text>
-  <rect x="95" y="205" width="200" height="44" rx="11" fill="#f4c95d"/>
-  <text x="115" y="234" font-family="sans-serif" font-size="19" font-weight="700" fill="#10231c">Dashboard</text>
-  <text x="115" y="285" font-family="sans-serif" font-size="19" fill="#d7e7dd">Invoices</text>
-  <text x="115" y="330" font-family="sans-serif" font-size="19" fill="#d7e7dd">Clients</text>
-  <text x="360" y="145" font-family="sans-serif" font-size="38" font-weight="800" fill="#17211c">GST invoices in your browser.</text>
-  <text x="360" y="190" font-family="sans-serif" font-size="23" fill="#66736c">No subscription. No sign-up. No upload.</text>
-  <g font-family="sans-serif">
-    <rect x="360" y="230" width="215" height="120" rx="14" fill="#ffffff" stroke="#e2e8e3"/>
-    <text x="382" y="268" font-size="16" fill="#66736c">Collected</text>
-    <text x="382" y="312" font-size="32" font-weight="800" fill="#0c6b4f">&#8377;53,100</text>
-    <rect x="595" y="230" width="215" height="120" rx="14" fill="#ffffff" stroke="#e2e8e3"/>
-    <text x="617" y="268" font-size="16" fill="#66736c">Outstanding</text>
-    <text x="617" y="312" font-size="32" font-weight="800" fill="#b7791f">&#8377;73,809</text>
-    <rect x="830" y="230" width="215" height="120" rx="14" fill="#ffffff" stroke="#e2e8e3"/>
-    <text x="852" y="268" font-size="16" fill="#66736c">Overdue</text>
-    <text x="852" y="312" font-size="32" font-weight="800" fill="#b3261e">1</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" font-family="Inter,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif">
+  <!-- BillKhaata preview artwork — original SVG, fictional sample data -->
+  <rect width="1200" height="675" fill="#e9efe8"/>
+  <circle cx="1080" cy="60" r="190" fill="#dce8dc"/>
+  <circle cx="90" cy="640" r="150" fill="#dce8dc"/>
+  <circle cx="1140" cy="620" r="90" fill="#f4e7bd"/>
+
+  <!-- browser window -->
+  <rect x="44" y="42" width="1112" height="596" rx="18" fill="#0a2e23" opacity="0.14"/>
+  <rect x="36" y="32" width="1128" height="600" rx="18" fill="#ffffff"/>
+  <path d="M36 50a18 18 0 0 1 18-18h1092a18 18 0 0 1 18 18v26H36z" fill="#f2f5f1"/>
+  <circle cx="64" cy="54" r="6" fill="#e0655f"/><circle cx="86" cy="54" r="6" fill="#f4c95d"/><circle cx="108" cy="54" r="6" fill="#3d9970"/>
+  <rect x="132" y="41" width="430" height="26" rx="13" fill="#ffffff" stroke="#dfe7e0"/>
+  <text x="148" y="58" font-size="13" fill="#5d6d63">saifmodan2006.github.io/billkhaata</text>
+  <rect x="900" y="41" width="238" height="26" rx="13" fill="#e0f3e7"/>
+  <text x="1019" y="58" font-size="12.5" font-weight="700" fill="#08543e" text-anchor="middle">● local-first · nothing uploaded</text>
+
+  <!-- sidebar -->
+  <path d="M36 76h216v538a18 18 0 0 1-18 18H54a18 18 0 0 1-18-18z" fill="#0c3b2e"/>
+  <rect x="58" y="100" width="44" height="44" rx="12" fill="#f4c95d"/>
+  <text x="80" y="132" font-size="26" font-weight="800" fill="#0a2e23" text-anchor="middle">₹</text>
+  <text x="114" y="122" font-size="19" font-weight="800" fill="#ffffff">BillKhaata</text>
+  <text x="114" y="141" font-size="11.5" fill="#a9c4b5">khaata = your ledger book</text>
+  <rect x="54" y="170" width="180" height="40" rx="10" fill="#f4c95d"/>
+  <text x="70" y="195" font-size="14.5" font-weight="750" fill="#0a2e23">Dashboard</text>
+  <text x="70" y="237" font-size="14.5" fill="#cfe2d6">Invoices</text>
+  <text x="70" y="279" font-size="14.5" fill="#cfe2d6">Clients</text>
+  <text x="70" y="321" font-size="14.5" fill="#cfe2d6">Business settings</text>
+  <rect x="54" y="346" width="180" height="46" rx="11" fill="#0b6b4f"/>
+  <text x="144" y="375" font-size="15.5" font-weight="700" fill="#ffffff" text-anchor="middle">+ New invoice</text>
+  <rect x="54" y="430" width="180" height="104" rx="12" fill="#ffffff" opacity="0.07" stroke="#ffffff" stroke-opacity="0.16"/>
+  <text x="68" y="456" font-size="12.5" font-weight="700" fill="#ffffff">Local-first.</text>
+  <text x="68" y="476" font-size="12" fill="#cfe4d7">Invoices, clients and</text>
+  <text x="68" y="494" font-size="12" fill="#cfe4d7">bank details never leave</text>
+  <text x="68" y="512" font-size="12" fill="#cfe4d7">this browser.</text>
+  <text x="58" y="592" font-size="12" fill="#a9c4b5">Open source · MIT</text>
+
+  <!-- dashboard -->
+  <text x="280" y="122" font-size="27" font-weight="800" fill="#16211b">Dashboard</text>
+  <text x="280" y="146" font-size="13.5" fill="#5d6d63">Bill clients, track who paid, chase who hasn't.</text>
+
+  <g>
+    <rect x="280" y="164" width="246" height="92" rx="14" fill="#ffffff" stroke="#dfe7e0"/>
+    <rect x="280" y="164" width="246" height="4" rx="2" fill="#0c3b2e"/>
+    <text x="298" y="192" font-size="11" font-weight="700" letter-spacing="1" fill="#5d6d63">TOTAL BILLED</text>
+    <text x="298" y="224" font-size="27" font-weight="800" fill="#16211b">₹3,43,675</text>
+    <text x="298" y="244" font-size="12" fill="#5d6d63">10 invoices · 5 clients</text>
+
+    <rect x="540" y="164" width="246" height="92" rx="14" fill="#ffffff" stroke="#dfe7e0"/>
+    <rect x="540" y="164" width="246" height="4" rx="2" fill="#0b6b4f"/>
+    <text x="558" y="192" font-size="11" font-weight="700" letter-spacing="1" fill="#5d6d63">COLLECTED</text>
+    <text x="558" y="224" font-size="27" font-weight="800" fill="#08543e">₹2,67,150</text>
+    <text x="558" y="244" font-size="12" fill="#5d6d63">7 fully paid · 1 part-paid</text>
+
+    <rect x="280" y="268" width="246" height="92" rx="14" fill="#ffffff" stroke="#dfe7e0"/>
+    <rect x="280" y="268" width="246" height="4" rx="2" fill="#f4c95d"/>
+    <text x="298" y="296" font-size="11" font-weight="700" letter-spacing="1" fill="#5d6d63">OUTSTANDING</text>
+    <text x="298" y="328" font-size="27" font-weight="800" fill="#9a6206">₹76,525</text>
+    <text x="298" y="348" font-size="12" fill="#5d6d63">balance due, not full totals</text>
+
+    <rect x="540" y="268" width="246" height="92" rx="14" fill="#ffffff" stroke="#dfe7e0"/>
+    <rect x="540" y="268" width="246" height="4" rx="2" fill="#b3261e"/>
+    <text x="558" y="296" font-size="11" font-weight="700" letter-spacing="1" fill="#5d6d63">OVERDUE</text>
+    <text x="558" y="328" font-size="27" font-weight="800" fill="#b3261e">1</text>
+    <text x="558" y="348" font-size="12" fill="#5d6d63">₹14,160 past due date</text>
   </g>
-  <rect x="360" y="385" width="685" height="120" rx="14" fill="#ffffff" stroke="#e2e8e3"/>
-  <text x="385" y="430" font-family="sans-serif" font-size="20" fill="#17211c">INV-102 · Northwind Retail · IGST 18%</text>
-  <text x="385" y="468" font-family="sans-serif" font-size="20" fill="#66736c">UPI pay link + WhatsApp share, printed to PDF in one click</text>
+
+  <!-- chart -->
+  <rect x="280" y="376" width="506" height="238" rx="14" fill="#ffffff" stroke="#dfe7e0"/>
+  <text x="300" y="406" font-size="15.5" font-weight="750" fill="#16211b">Billed — last 6 months</text>
+  <line x1="300" y1="560" x2="766" y2="560" stroke="#dfe7e0"/>
+  <g fill="#0b6b4f">
+    <rect x="318" y="541" width="46" height="19" rx="5"/>
+    <rect x="396" y="549" width="46" height="11" rx="5"/>
+    <rect x="474" y="495" width="46" height="65" rx="6"/>
+    <rect x="552" y="529" width="46" height="31" rx="6"/>
+    <rect x="630" y="430" width="46" height="130" rx="6"/>
+    <rect x="708" y="452" width="46" height="108" rx="6" fill="#0c3b2e"/>
+  </g>
+  <g font-size="11" font-weight="650" fill="#5d6d63" text-anchor="middle">
+    <text x="341" y="533">₹17.7k</text><text x="419" y="541">₹10k</text><text x="497" y="487">₹61.4k</text>
+    <text x="575" y="521">₹29.5k</text><text x="653" y="422">₹1.23L</text><text x="731" y="444">₹1.02L</text>
+  </g>
+  <g font-size="12" font-weight="600" fill="#5d6d63" text-anchor="middle">
+    <text x="341" y="582">Jul</text><text x="419" y="582">Aug</text><text x="497" y="582">Sep</text>
+    <text x="575" y="582">Oct</text><text x="653" y="582">Nov</text><text x="731" y="582">Dec</text>
+  </g>
+
+  <!-- invoice sheet -->
+  <g transform="rotate(1.4 982 370)">
+    <rect x="830" y="112" width="312" height="512" rx="10" fill="#0a2e23" opacity="0.16"/>
+    <rect x="822" y="104" width="312" height="512" rx="10" fill="#ffffff" stroke="#dfe7e0"/>
+    <rect x="822" y="104" width="312" height="6" rx="3" fill="#0b6b4f"/>
+    <text x="846" y="140" font-size="10.5" font-weight="800" letter-spacing="1.6" fill="#0b6b4f">TAX INVOICE</text>
+    <text x="846" y="166" font-size="19" font-weight="800" fill="#16211b">Your Studio</text>
+    <text x="846" y="186" font-size="12" fill="#5d6d63">Ahmedabad, Gujarat</text>
+    <text x="1110" y="140" font-size="14" font-weight="800" fill="#16211b" text-anchor="end">INV-109</text>
+    <text x="1110" y="160" font-size="11.5" fill="#5d6d63" text-anchor="end">Due 2 Jan 2027</text>
+    <rect x="1004" y="170" width="106" height="22" rx="11" fill="#fdf0d5"/>
+    <text x="1057" y="185" font-size="11.5" font-weight="750" fill="#9a6206" text-anchor="middle">Partially paid</text>
+    <line x1="846" y1="208" x2="1110" y2="208" stroke="#dfe7e0"/>
+    <text x="846" y="232" font-size="10.5" font-weight="750" letter-spacing="1" fill="#5d6d63">BILLED TO</text>
+    <text x="846" y="252" font-size="14" font-weight="750" fill="#16211b">Northwind Retail</text>
+    <text x="846" y="270" font-size="12" fill="#5d6d63">Mumbai, Maharashtra · IGST</text>
+    <line x1="846" y1="290" x2="1110" y2="290" stroke="#dfe7e0"/>
+    <text x="846" y="314" font-size="12.5" fill="#33413a">Website design &amp; development</text>
+    <text x="1110" y="314" font-size="12.5" fill="#16211b" text-anchor="end">₹60,000</text>
+    <text x="846" y="338" font-size="12.5" fill="#33413a">Monthly maintenance</text>
+    <text x="1110" y="338" font-size="12.5" fill="#16211b" text-anchor="end">₹5,000</text>
+    <text x="846" y="362" font-size="12.5" fill="#5d6d63">Discount 5%, then IGST 18%</text>
+    <text x="1110" y="362" font-size="12.5" fill="#5d6d63" text-anchor="end">+₹7,865</text>
+    <line x1="846" y1="382" x2="1110" y2="382" stroke="#dfe7e0"/>
+    <text x="846" y="406" font-size="13.5" font-weight="750" fill="#16211b">Invoice total</text>
+    <text x="1110" y="406" font-size="13.5" font-weight="750" fill="#16211b" text-anchor="end">₹72,865</text>
+    <text x="846" y="430" font-size="13" fill="#33413a">Amount received</text>
+    <text x="1110" y="430" font-size="13" fill="#08543e" text-anchor="end">− ₹40,000</text>
+    <rect x="846" y="444" width="264" height="40" rx="9" fill="#fdf0d5"/>
+    <text x="860" y="469" font-size="14" font-weight="800" fill="#9a6206">Balance due</text>
+    <text x="1096" y="469" font-size="16" font-weight="800" fill="#9a6206" text-anchor="end">₹32,865</text>
+    <rect x="846" y="498" width="264" height="58" rx="9" fill="#fdf3d7" stroke="#ecd28a"/>
+    <text x="860" y="522" font-size="12" font-weight="750" fill="#16211b">Pay via UPI — balance only</text>
+    <text x="860" y="542" font-size="11.5" fill="#5d6d63">upi://pay?…&amp;am=32865.00</text>
+    <text x="846" y="588" font-size="11.5" fill="#5d6d63">↻ Recurring · gentle/firm reminders · WhatsApp</text>
+  </g>
+
+  <text x="600" y="664" font-size="14" font-weight="650" fill="#33413a" text-anchor="middle">GST invoices with partial payments, payment reminders &amp; recurring billing — free, open source, no subscription</text>
 </svg>

@@ -15,19 +15,22 @@
 
 ## Features
 
-- **Dashboard** — total billed, collected, outstanding, overdue, 6-month billing chart, follow-up list
+- **Dashboard** — total billed, collected, outstanding (real balance due), overdue, 6-month billing chart with values, follow-up list with one-click reminders
+- **Partial payments** — record every advance/part-payment (date, amount, note); the invoice shows **Amount received** and **Balance due**, status becomes *Partially paid*, and outstanding totals everywhere use the balance, not the full amount
+- **Payment reminder generator** — for any unpaid invoice, a polite ready-to-send message (gentle or firm tone) with client name, invoice number, balance due, due date and UPI link; copy it or send on WhatsApp (uses the client's saved number only if you entered one)
+- **Recurring invoices** — mark a retainer invoice *Recurring monthly*, then **Generate next** creates next month's invoice (new number, dates +1 month with month-end clamping, same client/items, fresh draft); the dashboard flags retainers due to generate
 - **Invoice editor with live A4 preview** — line items with HSN/SAC, quantity, rate and GST slab (0/5/12/18/28%)
-- **Correct GST math** — intra-state CGST + SGST, inter-state IGST, decided by place of supply; discount, round-off, integer-paise arithmetic (no float errors)
-- **Amount in words** in the Indian system (thousand / lakh / crore)
+- **Correct GST math** — intra-state CGST + SGST, inter-state IGST, decided by place of supply; discount, round-off, integer-paise arithmetic (no float errors), covered by `node tests/math.test.js`
+- **Amount in words** in the Indian system (thousand / lakh / crore) — of the balance due on part-paid invoices
 - **Print / Save PDF** with a clean print stylesheet
-- **UPI payment link** generated per invoice (`upi://pay?…` with amount filled in) + bank details on the invoice
-- **WhatsApp share** — prefilled message with invoice number, amount, due date and UPI link
-- **Clients** — saved once with GSTIN/state, reused everywhere; per-client outstanding balance
-- **Status tracking** — draft / sent / paid, overdue detected automatically from due date
-- **Search, filter, sort** invoices; duplicate for recurring monthly billing
-- **Backup & restore** (JSON), **CSV export** for your CA / Excel / GSTR working
+- **UPI payment link** generated per invoice (`upi://pay?…`) — always for the **balance due**, so a client who paid an advance is never asked for the full amount again
+- **WhatsApp share** — prefilled message with invoice number, amount/balance, due date and UPI link
+- **Clients** — saved once with GSTIN/state, reused everywhere; per-client billed vs outstanding
+- **Status tracking** — draft / sent / partially paid / paid, overdue detected automatically from due date
+- **Search, filter, sort** invoices (including a *Partially paid* filter); duplicate any invoice
+- **Backup & restore** (JSON), **CSV export** for your CA / Excel / GSTR working (now with Received / Balance due / Recurring columns)
 - **Keyboard shortcuts** — `N` new invoice, `/` search, `Ctrl+S` save
-- Sample data on first load so you can see it working immediately
+- Realistic sample data on first load (part-paid, overdue and recurring examples included) so you can see it working immediately
 
 ## Quick start
 
@@ -57,7 +60,7 @@ More skills live in the companion project [Sketchlane Studio](https://github.com
 ## Roadmap
 
 - [ ] Quotations / estimates that convert to invoices
-- [ ] Recurring invoice reminders
+- [x] Recurring invoices + payment reminders (v0.2.0)
 - [ ] Credit notes
 - [ ] GSTR-1 style summary export
 - [ ] Multi-currency invoices for foreign clients
