@@ -4,35 +4,51 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BillKhaata — GST invoices in your browser, no subscription</title>
-<meta name="description" content="BillKhaata is a local-first, open-source GST invoice studio for freelancers and small businesses. No account, no upload, no monthly fee. Partial payments, payment reminders, recurring invoices, Print/PDF, UPI payment link, WhatsApp share.">
-<meta name="theme-color" content="#0c3b2e">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c3b2e'/%3E%3Ctext x='32' y='45' font-size='36' font-weight='800' text-anchor='middle' fill='%23f4c95d' font-family='system-ui,sans-serif'%3E%E2%82%B9%3C/text%3E%3C/svg%3E">
+<meta name="description" content="BillKhaata is a local-first, open-source GST invoice studio for freelancers and small businesses. No account, no upload, no monthly fee. Partial payments, reminders, recurring invoices, expenses, Print/PDF, UPI payment link, WhatsApp share.">
+<meta name="theme-color" content="#0a2e23">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230a2e23'/%3E%3Cpath d='M18 14h20a10 10 0 0 1 0 20h-8l14 16h-11L21 36v14h-9V14h6zm3 8v6h16a3 3 0 0 0 0-6H21z' fill='%23f4c95d'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <div class="app">
   <aside class="sidebar">
-    <div class="brand"><span class="brand-mark">₹</span><div><strong>BillKhaata</strong><small>khaata = your ledger book</small></div></div>
-    <nav>
-      <button data-view="dashboard" class="nav active">Dashboard</button>
-      <button data-view="invoices" class="nav">Invoices</button>
-      <button data-view="clients" class="nav">Clients</button>
-      <button data-view="settings" class="nav">Business settings</button>
-    </nav>
-    <button id="newInvoiceBtn" class="primary big">+ New invoice <kbd>N</kbd></button>
-    <div class="side-note">
-      <strong>Local-first.</strong> Your invoices, clients and bank details never leave this browser. Back up with Export JSON.
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9.5 12h6M9.5 8.5h3M12.5 12l3 4.5M10 16.5h5.5"/></svg></span>
+      <div><strong>BillKhaata</strong><small>Your ledger, beautifully kept</small></div>
     </div>
-    <div class="side-foot">Open source · MIT<br><a href="https://github.com/saifmodan2006/billkhaata" target="_blank" rel="noopener">GitHub</a> · <a href="https://devbysaif.in" target="_blank" rel="noopener">devbysaif.in</a></div>
+
+    <p class="side-label">Workspace</p>
+    <nav class="side-nav" aria-label="Main">
+      <button data-view="dashboard" class="nav active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3.5" y="3.5" width="7" height="9" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="5" rx="1.6"/><rect x="13.5" y="11.5" width="7" height="9" rx="1.6"/><rect x="3.5" y="15.5" width="7" height="5" rx="1.6"/></svg><span>Dashboard</span></button>
+      <button data-view="invoices" class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h6M9 16h6"/></svg><span>Invoices</span><em class="nav-count" id="navInvoiceCount"></em></button>
+      <button data-view="clients" class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="9" cy="8" r="3.4"/><path d="M3.5 20c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 15.2c2.1.3 3.6 1.9 4 4.3"/></svg><span>Clients</span><em class="nav-count" id="navClientCount"></em></button>
+      <button data-view="expenses" class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h12A2.5 2.5 0 0 1 21 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-12A2.5 2.5 0 0 1 4 16.5z"/><path d="M4 10h17"/><circle cx="16.8" cy="14.6" r="1.15" fill="currentColor" stroke="none"/></svg><span>Expenses</span></button>
+      <button data-view="settings" class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/></svg><span>Business settings</span></button>
+    </nav>
+
+    <button id="newInvoiceBtn" class="primary big"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg> New invoice <kbd>N</kbd></button>
+
+    <div class="side-note">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>
+      <p><strong>Private by design.</strong> Invoices, clients and bank details never leave this browser.</p>
+    </div>
+
+    <div class="side-biz" id="sideBiz"></div>
+    <div class="side-foot">Open source · MIT · v0.3.0<br><a href="https://github.com/saifmodan2006/billkhaata" target="_blank" rel="noopener">GitHub</a> · <a href="https://devbysaif.in" target="_blank" rel="noopener">devbysaif.in</a></div>
   </aside>
 
   <main class="main">
     <header class="topbar">
-      <div><h1 id="pageTitle">Dashboard</h1><p id="pageSub">Bill clients, track who paid, chase who hasn't.</p></div>
+      <div class="title-block"><h1 id="pageTitle">Dashboard</h1><p id="pageSub">Bill clients, track who paid, chase who hasn't.</p></div>
       <div class="top-actions">
-        <input id="globalSearch" type="search" placeholder="Search invoices or clients…  ( / )">
+        <div class="search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+          <input id="globalSearch" type="search" placeholder="Search invoices or clients" autocomplete="off" aria-label="Search invoices and clients">
+          <kbd>/</kbd>
+          <div id="searchResults" class="search-results hidden"></div>
+        </div>
         <button id="exportCsvBtn" class="ghost">Export CSV</button>
-        <button id="backupBtn" class="ghost">Backup JSON</button>
+        <button id="backupBtn" class="ghost">Backup</button>
       </div>
     </header>
 
@@ -41,7 +57,7 @@
     <section id="view-invoices" class="view hidden">
       <div class="toolbar">
         <div class="chips" id="statusChips"></div>
-        <select id="sortSelect"><option value="date-desc">Newest first</option><option value="date-asc">Oldest first</option><option value="amount-desc">Highest amount</option><option value="due-asc">Due soonest</option></select>
+        <select id="sortSelect" aria-label="Sort invoices"><option value="date-desc">Newest first</option><option value="date-asc">Oldest first</option><option value="amount-desc">Highest amount</option><option value="due-asc">Due soonest</option></select>
       </div>
       <div id="invoiceList"></div>
     </section>
@@ -51,6 +67,7 @@
       <div id="clientList" class="grid"></div>
     </section>
 
+    <section id="view-expenses" class="view hidden"></section>
     <section id="view-settings" class="view hidden"></section>
 
     <section id="view-editor" class="view hidden">
@@ -59,9 +76,10 @@
         <div class="preview-wrap">
           <div class="preview-actions">
             <button id="printBtn" class="primary" type="button">Print / Save PDF</button>
-            <button id="whatsappBtn" class="ghost" type="button">Share on WhatsApp</button>
-            <button id="reminderBtn" class="ghost" type="button">Payment reminder</button>
-            <button id="copyUpiBtn" class="ghost" type="button">Copy UPI pay link</button>
+            <button id="whatsappBtn" class="ghost" type="button">WhatsApp</button>
+            <button id="emailBtn" class="ghost" type="button">Email copy</button>
+            <button id="reminderBtn" class="ghost" type="button">Reminder</button>
+            <button id="copyUpiBtn" class="ghost" type="button">Copy UPI link</button>
           </div>
           <div id="invoicePreview" class="sheet"></div>
         </div>
@@ -70,8 +88,16 @@
   </main>
 </div>
 
+<nav class="mobile-nav" aria-label="Mobile">
+  <button data-view="dashboard" class="nav active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3.5" y="3.5" width="7" height="9" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="5" rx="1.6"/><rect x="13.5" y="11.5" width="7" height="9" rx="1.6"/><rect x="3.5" y="15.5" width="7" height="5" rx="1.6"/></svg><span>Home</span></button>
+  <button data-view="invoices" class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h6M9 16h6"/></svg><span>Invoices</span></button>
+  <button id="mobileNewBtn" class="mobile-new" aria-label="New invoice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button data-view="clients" class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="9" cy="8" r="3.4"/><path d="M3.5 20c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/></svg><span>Clients</span></button>
+  <button data-view="expenses" class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h12A2.5 2.5 0 0 1 21 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-12A2.5 2.5 0 0 1 4 16.5z"/><path d="M4 10h17"/></svg><span>Expenses</span></button>
+</nav>
+
 <div id="modal" class="modal hidden"><div class="modal-card" id="modalCard"></div></div>
-<div id="toast" class="toast hidden"></div>
+<div id="toast" class="toast hidden" role="status"></div>
 <input type="file" id="importFile" accept="application/json" class="hidden">
 <script src="js/core.js"></script>
 <script src="js/app.js"></script>

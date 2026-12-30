@@ -4,7 +4,9 @@
 
 *Khaata* is the ledger book every Indian shopkeeper trusts. BillKhaata is that book, rebuilt for freelancers and small businesses who bill clients every week: create a proper GST tax invoice in a minute, print or save it as PDF, share it on WhatsApp with a UPI payment link, and see exactly who has paid and who is overdue — all from one static page that works offline.
 
-![BillKhaata preview](docs/preview.svg)
+![BillKhaata dashboard preview](docs/preview.svg)
+
+*Design system and the principles behind the v0.3.0 overhaul: [`docs/design.md`](docs/design.md).*
 
 ## The drawbacks this solves
 
@@ -15,7 +17,11 @@
 
 ## Features
 
-- **Dashboard** — total billed, collected, outstanding (real balance due), overdue, 6-month billing chart with values, follow-up list with one-click reminders
+- **Dashboard** — total billed, collected, outstanding (real balance due) and overdue with month-over-month deltas and sparklines, a billed-vs-collected cash-flow chart, follow-up list with one-click reminders, and **overdue aging buckets** (not due / 1–30 / 31–60 / 60+ days) so you know who to chase hardest
+- **Expense tracker** — log software, hosting, contractor help and more by category; see this month's spend, category breakdown and **cash profit kept** (collected − expenses); expenses CSV export, included in JSON backup
+- **Global search** — one box finds invoices by number, client, status, item text or amount (type `32500` or `₹32,500`), plus clients, with a live results dropdown
+- **Client statements** — printable per-client account summary (billed / received / balance payable) from any client card
+- **Invoice email copy** — a ready-to-send subject + body for any invoice (balance-aware, with UPI link); copy it or open your mail app
 - **Partial payments** — record every advance/part-payment (date, amount, note); the invoice shows **Amount received** and **Balance due**, status becomes *Partially paid*, and outstanding totals everywhere use the balance, not the full amount
 - **Payment reminder generator** — for any unpaid invoice, a polite ready-to-send message (gentle or firm tone) with client name, invoice number, balance due, due date and UPI link; copy it or send on WhatsApp (uses the client's saved number only if you entered one)
 - **Recurring invoices** — mark a retainer invoice *Recurring monthly*, then **Generate next** creates next month's invoice (new number, dates +1 month with month-end clamping, same client/items, fresh draft); the dashboard flags retainers due to generate
@@ -25,12 +31,13 @@
 - **Print / Save PDF** with a clean print stylesheet
 - **UPI payment link** generated per invoice (`upi://pay?…`) — always for the **balance due**, so a client who paid an advance is never asked for the full amount again
 - **WhatsApp share** — prefilled message with invoice number, amount/balance, due date and UPI link
-- **Clients** — saved once with GSTIN/state, reused everywhere; per-client billed vs outstanding
+- **Clients** — saved once with GSTIN/state, reused everywhere; per-client billed vs outstanding, statement, one-tap new invoice
 - **Status tracking** — draft / sent / partially paid / paid, overdue detected automatically from due date
 - **Search, filter, sort** invoices (including a *Partially paid* filter); duplicate any invoice
 - **Backup & restore** (JSON), **CSV export** for your CA / Excel / GSTR working (now with Received / Balance due / Recurring columns)
 - **Keyboard shortcuts** — `N` new invoice, `/` search, `Ctrl+S` save
-- Realistic sample data on first load (part-paid, overdue and recurring examples included) so you can see it working immediately
+- Realistic sample data on first load (part-paid, overdue, recurring and expense examples included) so you can see it working immediately
+- **Mobile-friendly** — bottom navigation with a raised new-invoice button; works from phone to desktop
 
 ## Quick start
 

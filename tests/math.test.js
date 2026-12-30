@@ -149,4 +149,76 @@ check("WhatsApp URL uses client number only when saved", () => {
   assert.ok(BK.whatsappUrl("+91 98765 43210", "hi").startsWith("https://wa.me/919876543210?text=hi"));
 });
 
+
+console.log("Aging buckets (v0.3.0)");
+check("aging: current / 1-30 / 31-60 / 60+ split by days past due", () => {
+  const a = BK.agingBuckets([
+    { due: "2027-01-10", balance: 100000 },  // not due
+    { due: "2026-12-20", balance: 200000 },  // 11d overdue
+    { due: "2026-11-15", balance: 300000 },  // 46d
+    { due: "2026-09-01", balance: 400000 },  // 121d
+    { due: "2026-09-01", balance: 0 },       // paid: ignored
+    { due: "2026-09-01", balance: -500 }     // overpaid: ignored
+  ], "2026-12-31");
+  assert.strictEqual(a.current.amount, 100000);
+  assert.strictEqual(a.d1_30.amount, 200000);
+  assert.strictEqual(a.d31_60.amount, 300000);
+  assert.strictEqual(a.d61plus.amount, 400000);
+  assert.strictEqual(a.total, 1000000);
+  assert.strictEqual(a.count, 4);
+});
+check("aging boundaries: due today is current, 30d in first bucket, 31d in second, 61d in last", () => {
+  const a = BK.agingBuckets([
+    { due: "2026-12-31", balance: 100 }, { due: "2026-12-01", balance: 100 },
+    { due: "2026-11-30", balance: 100 }, { due: "2026-10-31", balance: 100 }
+  ], "2026-12-31");
+  assert.strictEqual(a.current.count, 1);
+  assert.strictEqual(a.d1_30.count, 1);
+  assert.strictEqual(a.d31_60.count, 1);
+  assert.strictEqual(a.d61plus.count, 1);
+  assert.strictEqual(BK.daysBetween("2026-12-01", "2026-12-31"), 30);
+});
+
+console.log("Expenses & profit (v0.3.0)");
+check("expense summary: totals, month, categories, cash profit in paise", () => {
+  const s = BK.expenseSummary([
+    { date: "2026-12-05", category: "Software & tools", amount: 149900 },
+    { date: "2026-12-20", category: "Travel", amount: 180000 },
+    { date: "2026-11-11", category: "Software & tools", amount: 149900 }
+  ], 10000000, "2026-12");
+  assert.strictEqual(s.total, 479800);
+  assert.strictEqual(s.monthTotal, 329900);
+  assert.strictEqual(s.count, 3);
+  assert.strictEqual(s.byCategory["Software & tools"], 299800);
+  assert.strictEqual(s.profit, 10000000 - 479800);
+  assert.strictEqual(BK.expenseSummary([], 500000, "2026-12").profit, 500000);
+  assert.strictEqual(BK.expenseSummary(null, 0).total, 0);
+});
+
+console.log("Global search & email copy (v0.3.0)");
+check("search matches name, multi-word, status and amounts in any format", () => {
+  const fields = ["INV-109", "Northwind Retail", "Alex Morgan", "Partially paid", "Website design", 7286500, 3286500];
+  assert.ok(BK.searchMatches("northwind", fields));
+  assert.ok(BK.searchMatches("inv-109", fields));
+  assert.ok(BK.searchMatches("partially paid", fields));
+  assert.ok(BK.searchMatches("website design", fields));
+  assert.ok(BK.searchMatches("72865", fields));
+  assert.ok(BK.searchMatches("₹72,865", fields));
+  assert.ok(BK.searchMatches("32865", fields)); // balance amount too
+  assert.ok(!BK.searchMatches("cafe aroma", fields));
+  assert.ok(!BK.searchMatches("99999", fields));
+  assert.ok(BK.searchMatches("", fields));
+});
+check("invoice email: subject + body carry total, received, balance, UPI", () => {
+  const e = BK.invoiceEmailText({ clientName: "Northwind Retail", contactName: "Alex",
+    invoiceNumber: "INV-109", totalPaise: 7286500, receivedPaise: 4000000,
+    balancePaise: 3286500, dueLabel: "1 Jan 2027", upi: "upi://pay?x", businessName: "My Studio" });
+  assert.ok(e.subject.includes("INV-109") && e.subject.includes("₹32,865.00"));
+  for (const s of ["Alex", "₹72,865.00", "₹40,000.00", "₹32,865.00", "upi://pay?x", "My Studio"])
+    assert.ok(e.body.includes(s), "missing: " + s);
+  const fresh = BK.invoiceEmailText({ clientName: "Cafe Aroma", invoiceNumber: "INV-1",
+    totalPaise: 100000, receivedPaise: 0, balancePaise: 100000, dueLabel: "", upi: "", businessName: "S" });
+  assert.ok(!fresh.body.includes("Already received"));
+});
+
 console.log(`\nAll ${passed} checks passed.`);

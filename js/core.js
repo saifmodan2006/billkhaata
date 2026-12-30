@@ -126,7 +126,70 @@
     return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
   }
 
+
+  /* ---- v0.3.0: aging, expenses, search, email copy ---- */
+  function daysBetween(a, b) { // b - a in whole days
+    if (!a || !b) return 0;
+    return Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 86400000);
+  }
+  /* Aging of money still owed. items: [{due, balance}] (paise).
+     Buckets by days past due: current (not due), 1-30, 31-60, 61+. */
+  function agingBuckets(items, todayStr) {
+    const b = { current:{amount:0,count:0}, d1_30:{amount:0,count:0}, d31_60:{amount:0,count:0}, d61plus:{amount:0,count:0}, total:0, count:0 };
+    (items || []).forEach(it => {
+      const bal = Math.round(Number(it.balance)) || 0;
+      if (bal <= 0) return;
+      const overdue = it.due ? daysBetween(it.due, todayStr) : 0;
+      const key = overdue <= 0 ? "current" : overdue <= 30 ? "d1_30" : overdue <= 60 ? "d31_60" : "d61plus";
+      b[key].amount += bal; b[key].count += 1; b.total += bal; b.count += 1;
+    });
+    return b;
+  }
+  /* Expenses: [{date, category, amount (paise), note}].
+     Profit here is cash profit: money collected minus money spent. */
+  function expenseSummary(expenses, collectedPaise, monthKey) {
+    const list = expenses || [];
+    const total = list.reduce((s, e) => s + (Math.round(Number(e.amount)) || 0), 0);
+    const monthTotal = monthKey
+      ? list.filter(e => (e.date || "").startsWith(monthKey)).reduce((s, e) => s + (Math.round(Number(e.amount)) || 0), 0)
+      : 0;
+    const byCategory = {};
+    list.forEach(e => { const c = e.category || "Other"; byCategory[c] = (byCategory[c] || 0) + (Math.round(Number(e.amount)) || 0); });
+    return { total, monthTotal, count: list.length, byCategory,
+             profit: (Math.round(Number(collectedPaise)) || 0) - total };
+  }
+  /* Global search across invoice number, client, item text, status and
+     amount ("32500", "32,500", "₹32,500" all match a ₹32,500 invoice). */
+  function searchMatches(query, fields) {
+    const q = String(query || "").trim().toLowerCase();
+    if (!q) return true;
+    const hay = (fields || []).filter(Boolean).join(" ").toLowerCase();
+    if (hay.includes(q)) return true;
+    const qNum = q.replace(/[₹,\s]/g, "");
+    if (/^\d+(\.\d+)?$/.test(qNum)) {
+      const target = Math.round(parseFloat(qNum) * 100);
+      return (fields || []).some(f => typeof f === "number" && Math.abs(f - target) < 100);
+    }
+    return q.split(/\s+/).every(w => hay.includes(w));
+  }
+  /* Email-ready invoice message: subject + body, balance-aware. */
+  function invoiceEmailText(o) {
+    const who = o.contactName || o.clientName || "there";
+    const subject = `Invoice ${o.invoiceNumber} from ${o.businessName} — ${inr(o.balancePaise)} due${o.dueLabel ? " by " + o.dueLabel : ""}`;
+    const lines = [
+      `Hello ${who},`, "",
+      `Please find invoice ${o.invoiceNumber} from ${o.businessName} (attached as PDF).`,
+      `Invoice total: ${inr(o.totalPaise)}`
+    ];
+    if (o.receivedPaise > 0) lines.push(`Already received: ${inr(o.receivedPaise)} — thank you.`);
+    lines.push(`Balance due: ${inr(o.balancePaise)}${o.dueLabel ? `, due ${o.dueLabel}` : ""}.`);
+    if (o.upi) lines.push("", `Pay via UPI: ${o.upi}`);
+    lines.push("", "If anything looks off, just reply to this email and I will fix it right away.",
+               "", "Thank you for your business.", `— ${o.businessName}`);
+    return { subject, body: lines.join("\n") };
+  }
+
   return { paise, inr, inr0, totals, receivedOf, balanceOf, isPartial, effStatus,
            matchesStatus, addDays, addMonths, nextRecurring, recurringDueToGenerate,
-           upiLink, reminderText, whatsappUrl };
+           upiLink, reminderText, whatsappUrl, daysBetween, agingBuckets, expenseSummary, searchMatches, invoiceEmailText };
 });
