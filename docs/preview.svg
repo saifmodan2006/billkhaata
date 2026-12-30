@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#10231c"/>
+  <rect x="70" y="70" width="1060" height="490" rx="24" fill="#f5f7f4"/>
+  <rect x="70" y="70" width="250" height="490" rx="24" fill="#10231c"/>
+  <circle cx="130" cy="140" r="30" fill="#f4c95d"/>
+  <text x="130" y="152" font-family="sans-serif" font-size="34" font-weight="800" fill="#10231c" text-anchor="middle">&#8377;</text>
+  <text x="175" y="138" font-family="sans-serif" font-size="30" font-weight="800" fill="#ffffff">BillKhaata</text>
+  <text x="175" y="166" font-family="sans-serif" font-size="16" fill="#a9c4b5">your ledger book</text>
+  <rect x="95" y="205" width="200" height="44" rx="11" fill="#f4c95d"/>
+  <text x="115" y="234" font-family="sans-serif" font-size="19" font-weight="700" fill="#10231c">Dashboard</text>
+  <text x="115" y="285" font-family="sans-serif" font-size="19" fill="#d7e7dd">Invoices</text>
+  <text x="115" y="330" font-family="sans-serif" font-size="19" fill="#d7e7dd">Clients</text>
+  <text x="360" y="145" font-family="sans-serif" font-size="38" font-weight="800" fill="#17211c">GST invoices in your browser.</text>
+  <text x="360" y="190" font-family="sans-serif" font-size="23" fill="#66736c">No subscription. No sign-up. No upload.</text>
+  <g font-family="sans-serif">
+    <rect x="360" y="230" width="215" height="120" rx="14" fill="#ffffff" stroke="#e2e8e3"/>
+    <text x="382" y="268" font-size="16" fill="#66736c">Collected</text>
+    <text x="382" y="312" font-size="32" font-weight="800" fill="#0c6b4f">&#8377;53,100</text>
+    <rect x="595" y="230" width="215" height="120" rx="14" fill="#ffffff" stroke="#e2e8e3"/>
+    <text x="617" y="268" font-size="16" fill="#66736c">Outstanding</text>
+    <text x="617" y="312" font-size="32" font-weight="800" fill="#b7791f">&#8377;73,809</text>
+    <rect x="830" y="230" width="215" height="120" rx="14" fill="#ffffff" stroke="#e2e8e3"/>
+    <text x="852" y="268" font-size="16" fill="#66736c">Overdue</text>
+    <text x="852" y="312" font-size="32" font-weight="800" fill="#b3261e">1</text>
+  </g>
+  <rect x="360" y="385" width="685" height="120" rx="14" fill="#ffffff" stroke="#e2e8e3"/>
+  <text x="385" y="430" font-family="sans-serif" font-size="20" fill="#17211c">INV-102 · Northwind Retail · IGST 18%</text>
+  <text x="385" y="468" font-family="sans-serif" font-size="20" fill="#66736c">UPI pay link + WhatsApp share, printed to PDF in one click</text>
+</svg>
