@@ -1,4 +1,4 @@
-/* BillKhaata v0.3.0 design system.
+/* BillKhaata v0.4.0 design system.
    Deep ledger green + marigold on warm paper. Colour is reserved for
    status and action; hierarchy comes from type, spacing and alignment.
    All money uses tabular numerals so columns of rupees line up. */
@@ -234,6 +234,9 @@ td .hint,.hint{color:var(--amber);font-size:12.5px;font-weight:660}
 
 /* ---------- editor ---------- */
 .editor-grid{display:grid;grid-template-columns:minmax(410px,545px) 1fr;gap:20px;align-items:start}
+.editor-grid>*{min-width:0}
+.item-row input,.pay-add input{min-width:0}
+.item-row>*,.pay-add>*,.form-grid>*,.form-row>*{min-width:0}
 .form-card{display:grid;gap:0;padding:8px 22px 22px}
 .form-section{padding:17px 0 4px;border-bottom:1px solid var(--line)}
 .form-section:last-of-type{border-bottom:0}
@@ -351,6 +354,8 @@ label input:focus,label select:focus,label textarea:focus{outline:none;box-shado
   .toast{bottom:96px}
 }
 @media(max-width:700px){
+  .form-card{padding:8px 14px 18px}
+  .item-row{grid-template-columns:1fr 54px 40px 64px 52px 30px;gap:5px}
   .inv-table th:nth-child(3),.inv-table td:nth-child(3){display:none}
   .table-card td:last-child{width:auto}
   .client-card .row-actions button{padding:6px 9px}
@@ -367,7 +372,66 @@ label input:focus,label select:focus,label textarea:focus{outline:none;box-shado
   .cat-row{grid-template-columns:104px 1fr 80px}
   .sheet .inv-head{flex-direction:column}
   .inv-meta-box{text-align:left}
+  .sheet-inner{padding:24px 16px 0}
+  .sheet table{font-size:12.5px}
+  .sheet th,.sheet td{padding:8px 5px}
+  .sheet .meta{grid-template-columns:1fr;gap:12px}
+  .sheet .meta .right{text-align:left}
+  .sheet-totals{max-width:none}
+  .sheet .pay{flex-direction:column;text-align:center}
+  .biz-switch{max-width:150px}
 }
+
+
+/* ---------- v0.4.0: business switcher, themes, UPI QR ---------- */
+.biz-switch{border:1px solid var(--line-2);border-radius:11px;padding:9px 12px;background:#fff;font-weight:660;color:var(--green-2);max-width:210px}
+.side-biz{cursor:pointer}
+.side-biz:hover{background:rgba(255,255,255,.1)}
+.biz-list{display:grid;gap:8px}
+.biz-row{display:flex;gap:11px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:11px 13px}
+.biz-row.active{border-color:#9fd3ba;background:var(--wash-2)}
+.biz-row-main{flex:1;min-width:0}
+.biz-row-main strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.biz-row-main small{color:var(--muted)}
+.theme-picker{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.theme-label{font-size:12.5px;font-weight:720;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-right:2px}
+.theme-swatch{display:inline-flex;gap:7px;align-items:center;border:1px solid var(--line-2);background:#fff;border-radius:999px;padding:6px 13px 6px 8px;font-size:13px;font-weight:630;color:var(--ink-2)}
+.theme-swatch i{width:16px;height:16px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line-2)}
+.theme-swatch:hover{border-color:var(--green)}
+.theme-swatch.active{border-color:var(--green);background:var(--wash);color:var(--green-2)}
+.pay-qr{display:grid;justify-items:center;gap:6px;text-align:center;flex:none}
+.pay-qr .qr-svg{width:118px;height:118px;border:1px solid #e6d9ae;border-radius:10px;background:#fff}
+.pay-qr span{font-size:12.5px;line-height:1.4;color:#7a5c14}
+.pay-qr strong{font-size:14.5px;color:#5c4307}
+
+/* invoice theme: Ink minimal — black on white, serif letterhead */
+.sheet.theme-ink .sheet-band{background:#1a1a1a}
+.sheet.theme-ink .inv-head{border-bottom-color:#1a1a1a}
+.sheet.theme-ink .biz-mark{background:#1a1a1a;color:#fff;border-radius:4px}
+.sheet.theme-ink h2{font-family:Georgia,"Times New Roman",serif;font-weight:700}
+.sheet.theme-ink .tax-label{color:#555}
+.sheet.theme-ink th{background:#1a1a1a;color:#fff}
+.sheet.theme-ink .sheet-totals .grand{background:#1a1a1a}
+.sheet.theme-ink .sheet-totals .grand.balance{background:#f0f0f0;color:#1a1a1a}
+.sheet.theme-ink .words{background:#fafafa}
+.sheet.theme-ink .pay{background:#fafafa;border-color:#ddd}
+.sheet.theme-ink .pay small,.sheet.theme-ink .pay-qr span{color:#555}
+.sheet.theme-ink .pay-qr strong{color:#1a1a1a}
+.sheet.theme-ink .pay-qr .qr-svg{border-color:#ddd}
+/* invoice theme: Royal indigo */
+.sheet.theme-royal .sheet-band{background:linear-gradient(90deg,#2b2a6b 62%,#e8a33d 62%)}
+.sheet.theme-royal .inv-head{border-bottom-color:#2b2a6b}
+.sheet.theme-royal .biz-mark{background:#2b2a6b;color:#f2c14e}
+.sheet.theme-royal .tax-label{color:#4b48a8}
+.sheet.theme-royal th{background:#2b2a6b;color:#e9e8fb}
+.sheet.theme-royal .sheet-totals .grand{background:#2b2a6b}
+.sheet.theme-royal .sheet-totals .grand.balance{background:#fdf0d5;color:#8a5f06}
+.sheet.theme-royal .words{background:#f2f1fc;border-color:#d9d7f2}
+.sheet.theme-royal .pay{background:#f2f1fc;border-color:#d9d7f2}
+.sheet.theme-royal .pay small,.sheet.theme-royal .pay-qr span{color:#55519b}
+.sheet.theme-royal .pay-qr strong{color:#2b2a6b}
+.sheet.theme-royal .pay-qr .qr-svg{border-color:#d9d7f2}
+.sheet.theme-royal .paid-stamp{border-color:#2b2a6b;color:#2b2a6b}
 
 /* ---------- print: invoice / statement sheet only, clean A4 ---------- */
 @media print{
@@ -377,7 +441,7 @@ label input:focus,label select:focus,label textarea:focus{outline:none;box-shado
   .editor-grid{display:block}
   .sheet{border:0;box-shadow:none;min-height:0;border-radius:0;padding-bottom:0}
   .sheet-inner{padding:12mm 12mm 0}
-  .sheet th,.sheet-band,.sheet .pay,.sheet .words,.badge,.sheet-totals .grand,.sheet .biz-mark{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .sheet,.sheet th,.sheet-band,.sheet .pay,.sheet .words,.badge,.sheet-totals .grand,.sheet .biz-mark{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body.print-statement .main{display:none!important}
   body.print-statement .modal{position:static;background:#fff;padding:0;backdrop-filter:none}
   body.print-statement .modal-card{box-shadow:none;width:100%;max-height:none;padding:0}

@@ -4,6 +4,7 @@
    status logic, recurring month-end clamp, reminder + UPI helpers. */
 const assert = require("node:assert");
 const BK = require("../js/core.js");
+const BKQR = require("../js/qr.js");
 
 let passed = 0;
 function check(name, fn) { fn(); passed++; console.log("  ok -", name); }
@@ -219,6 +220,126 @@ check("invoice email: subject + body carry total, received, balance, UPI", () =>
   const fresh = BK.invoiceEmailText({ clientName: "Cafe Aroma", invoiceNumber: "INV-1",
     totalPaise: 100000, receivedPaise: 0, balancePaise: 100000, dueLabel: "", upi: "", businessName: "S" });
   assert.ok(!fresh.body.includes("Already received"));
+});
+
+
+console.log("UPI QR encoder (v0.4.0, js/qr.js)");
+check("format + version BCH bits match the QR specification tables", () => {
+  const I = BKQR._internals;
+  // ECC level M, mask 0 -> 101010000010010; version 7 -> 000111110010010100
+  assert.strictEqual(I.formatBits(0).toString(2).padStart(15, "0"), "101010000010010");
+  assert.strictEqual(I.versionBits(7).toString(2).padStart(18, "0"), "000111110010010100");
+});
+check("Reed-Solomon: data+ECC polynomial has zero syndromes", () => {
+  const I = BKQR._internals;
+  const EXP = new Uint8Array(512), LOG = new Uint8Array(256);
+  for (let i = 0, x = 1; i < 255; i++) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 0x100) x ^= 0x11d; }
+  for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+  const mul = (a, b) => (a && b) ? EXP[LOG[a] + LOG[b]] : 0;
+  const data = I.dataCodewords([...Buffer.from("upi://pay?pa=a@okbank&am=10.00")], 4);
+  const [ecPerBlock, sizes] = I.BLOCKS_M[4];
+  let off = 0;
+  for (const size of sizes) {
+    const block = data.slice(off, off + size); off += size;
+    const codewords = [...block, ...I.rsEncode(block, ecPerBlock)];
+    for (let i = 0; i < ecPerBlock; i++) {
+      let acc = 0;
+      for (const c of codewords) acc = mul(acc, EXP[i]) ^ c;
+      assert.strictEqual(acc, 0, "syndrome " + i);
+    }
+  }
+});
+check("UPI payload encodes at a sane version; structure is well-formed", () => {
+  const payload = BK.upiLink({ upi: "yourstudio@okbank", name: "Aarav Design Studio" },
+    { number: "INV-109" }, 3286500);
+  const qr = BKQR.encode(payload);
+  assert.ok(qr && qr.version >= 5 && qr.version <= 8, "version " + (qr && qr.version));
+  assert.strictEqual(qr.size, qr.version * 4 + 17);
+  const m = qr.modules;
+  // finder pattern corners + timing + dark module
+  assert.ok(m[0][0] && m[0][6] && m[6][0] && m[3][3] && !m[1][1]);
+  assert.ok(m[0][qr.size - 1] && m[qr.size - 1][0]);
+  assert.ok(m[6][8] && !m[6][9]);                 // timing alternates
+  assert.ok(m[qr.size - 8][8]);                   // dark module
+  assert.ok(BKQR.svg(payload).startsWith("<svg"));
+});
+check("capacity: 213 bytes fits version 10-M, longer returns null", () => {
+  assert.strictEqual(BKQR.encode("x".repeat(213)).version, 10);
+  assert.strictEqual(BKQR.encode("x".repeat(214)), null);
+  assert.strictEqual(BKQR.svg("x".repeat(300)), "");
+});
+
+console.log("CSV import (v0.4.0)");
+check("parser: quoted commas, escaped quotes, CRLF, BOM", () => {
+  const { headers, rows } = BK.parseCsv(
+    '\uFEFFname,address,note\r\n"Sharma, Textiles","Surat, Gujarat","said ""hi"""\r\nCafe Aroma,Ahmedabad,\r\n');
+  assert.deepStrictEqual(headers, ["name", "address", "note"]);
+  assert.strictEqual(rows.length, 2);
+  assert.strictEqual(rows[0].name, "Sharma, Textiles");
+  assert.strictEqual(rows[0].note, 'said "hi"');
+});
+check("client row mapping accepts export header spellings", () => {
+  const { rows } = BK.parseCsv("Client Name,Email,WhatsApp,GSTIN,State\nNorthwind Retail,alex@example.com,919999999999,27abcde1234f1z5,Maharashtra");
+  const c = BK.clientFromCsvRow(rows[0]);
+  assert.strictEqual(c.name, "Northwind Retail");
+  assert.strictEqual(c.phone, "919999999999");
+  assert.strictEqual(c.gstin, "27ABCDE1234F1Z5");
+  assert.strictEqual(BK.clientFromCsvRow({ email: "x@y.z" }), null);
+});
+check("invoice row mapping: dates, amount-as-rate, status", () => {
+  const { rows } = BK.parseCsv(
+    "invoice number,client,date,due date,description,qty,rate,gst %,status\n" +
+    "INV-201,Sharma Textiles,01/12/2026,15-12-2026,Website design,2,22500,18,Paid\n" +
+    ",Cafe Aroma,2026-12-02,,Creatives,,12000,,sent");
+  const a = BK.invoiceFromCsvRow(rows[0]);
+  assert.strictEqual(a.number, "INV-201");
+  assert.strictEqual(a.date, "2026-12-01");
+  assert.strictEqual(a.due, "2026-12-15");
+  assert.strictEqual(a.status, "paid");
+  assert.strictEqual(a.items[0].rate, 22500);
+  assert.strictEqual(a.items[0].gst, 18);
+  const b = BK.invoiceFromCsvRow(rows[1]);
+  assert.strictEqual(b.items[0].qty, 1);
+  assert.strictEqual(b.items[0].gst, 0);
+  assert.strictEqual(BK.parseCsvDate("31/02/2026"), "2026-02-31"); // shape only; calendar validity is the importer's data
+  assert.strictEqual(BK.parseCsvDate("not a date"), "");
+});
+
+console.log("GSTR-1 / HSN export (v0.4.0)");
+check("gstr1Rows: B2B GSTIN, place-of-supply code, CGST/SGST vs IGST, drafts out", () => {
+  const clients = { c1: { name: "Sharma Textiles", gstin: "24ABCDE1234F1Z5" },
+                    c2: { name: "Northwind Retail", gstin: "" } };
+  const invoices = [
+    { ...inv(), clientId: "c1" },                                            // intra Gujarat
+    { ...inv({ number: "INV-2", placeOfSupply: "Maharashtra" }), clientId: "c2" }, // inter
+    { ...inv({ number: "INV-3", status: "draft" }), clientId: "c1" }
+  ];
+  const rows = BK.gstr1Rows(invoices, clients, "Gujarat");
+  assert.strictEqual(rows.length, 3); // header + 2
+  assert.strictEqual(rows[1][0], "24ABCDE1234F1Z5");
+  assert.strictEqual(rows[1][3], "01-Dec-2026");
+  assert.strictEqual(rows[1][5], "24-Gujarat");
+  assert.strictEqual(rows[1][9], "10000.00");  // taxable
+  assert.strictEqual(rows[1][10], "900.00");   // CGST
+  assert.strictEqual(rows[1][11], "900.00");   // SGST
+  assert.strictEqual(rows[1][12], "0.00");     // IGST
+  assert.strictEqual(rows[2][5], "27-Maharashtra");
+  assert.strictEqual(rows[2][12], "1800.00");  // IGST
+  assert.strictEqual(BK.placeOfSupplyLabel("Outside India"), "Outside India");
+});
+check("hsnSummaryRows groups by SAC + rate with tax split", () => {
+  const invoices = [
+    { ...inv(), clientId: "c1" },
+    { ...inv({ number: "INV-2", placeOfSupply: "Maharashtra" }), clientId: "c2" }
+  ];
+  const rows = BK.hsnSummaryRows(invoices, "Gujarat");
+  assert.strictEqual(rows.length, 2);
+  assert.strictEqual(rows[1][0], "998314");
+  assert.strictEqual(rows[1][3], 2);           // total quantity
+  assert.strictEqual(rows[1][6], "20000.00");  // taxable
+  assert.strictEqual(rows[1][7], "900.00");    // CGST (intra only)
+  assert.strictEqual(rows[1][9], "1800.00");   // IGST (inter only)
+  assert.ok(BK.toCsv(rows).includes('"998314"'));
 });
 
 console.log(`\nAll ${passed} checks passed.`);

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BillKhaata — GST invoices in your browser, no subscription</title>
-<meta name="description" content="BillKhaata is a local-first, open-source GST invoice studio for freelancers and small businesses. No account, no upload, no monthly fee. Partial payments, reminders, recurring invoices, expenses, Print/PDF, UPI payment link, WhatsApp share.">
+<meta name="description" content="BillKhaata is a local-first, open-source GST invoice studio for freelancers and small businesses. No account, no upload, no monthly fee. Scannable UPI QR on every invoice, 3 invoice themes, multiple businesses, CSV import, GSTR-1 export, partial payments, reminders, recurring invoices, expenses.">
 <meta name="theme-color" content="#0a2e23">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230a2e23'/%3E%3Cpath d='M18 14h20a10 10 0 0 1 0 20h-8l14 16h-11L21 36v14h-9V14h6zm3 8v6h16a3 3 0 0 0 0-6H21z' fill='%23f4c95d'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
@@ -34,7 +34,7 @@
     </div>
 
     <div class="side-biz" id="sideBiz"></div>
-    <div class="side-foot">Open source · MIT · v0.3.0<br><a href="https://github.com/saifmodan2006/billkhaata" target="_blank" rel="noopener">GitHub</a> · <a href="https://devbysaif.in" target="_blank" rel="noopener">devbysaif.in</a></div>
+    <div class="side-foot">Open source · MIT · v0.4.0<br><a href="https://github.com/saifmodan2006/billkhaata" target="_blank" rel="noopener">GitHub</a> · <a href="https://devbysaif.in" target="_blank" rel="noopener">devbysaif.in</a></div>
   </aside>
 
   <main class="main">
@@ -47,6 +47,7 @@
           <kbd>/</kbd>
           <div id="searchResults" class="search-results hidden"></div>
         </div>
+        <select id="bizSwitch" class="biz-switch" aria-label="Switch business" style="display:none"></select>
         <button id="exportCsvBtn" class="ghost">Export CSV</button>
         <button id="backupBtn" class="ghost">Backup</button>
       </div>
@@ -63,7 +64,7 @@
     </section>
 
     <section id="view-clients" class="view hidden">
-      <div class="toolbar"><p class="muted">Clients you bill often — saved once, reused on every invoice.</p><button id="addClientBtn" class="primary">+ Add client</button></div>
+      <div class="toolbar"><p class="muted">Clients you bill often — saved once, reused on every invoice.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="importClientsBtn" class="ghost">⬆ Import CSV</button><button id="addClientBtn" class="primary">+ Add client</button></div></div>
       <div id="clientList" class="grid"></div>
     </section>
 
@@ -81,6 +82,7 @@
             <button id="reminderBtn" class="ghost" type="button">Reminder</button>
             <button id="copyUpiBtn" class="ghost" type="button">Copy UPI link</button>
           </div>
+          <div class="theme-picker" id="themePicker"></div>
           <div id="invoicePreview" class="sheet"></div>
         </div>
       </div>
@@ -100,6 +102,7 @@
 <div id="toast" class="toast hidden" role="status"></div>
 <input type="file" id="importFile" accept="application/json" class="hidden">
 <script src="js/core.js"></script>
+<script src="js/qr.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

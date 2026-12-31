@@ -1,9 +1,11 @@
 "use strict";
-/* BillKhaata v0.3.0 — local-first GST invoice studio.
-   All data stays in localStorage. Pure money/date logic: js/core.js. */
+/* BillKhaata v0.4.0 — local-first GST invoice studio.
+   All data stays in localStorage. Pure money/date logic: js/core.js.
+   UPI QR codes: js/qr.js (original encoder, no dependencies). */
 const BK = window.BKCore;
 const KEY = "billkhaata-v1";
 const STATES = ["Andhra Pradesh","Arunachal Pradesh","Assam","Bihar","Chhattisgarh","Delhi","Goa","Gujarat","Haryana","Himachal Pradesh","Jharkhand","Karnataka","Kerala","Madhya Pradesh","Maharashtra","Manipur","Meghalaya","Mizoram","Nagaland","Odisha","Punjab","Rajasthan","Sikkim","Tamil Nadu","Telangana","Tripura","Uttar Pradesh","Uttarakhand","West Bengal","Andaman and Nicobar Islands","Chandigarh","Dadra and Nagar Haveli and Daman and Diu","Jammu and Kashmir","Ladakh","Lakshadweep","Puducherry","Outside India"];
+const THEMES = [["classic", "Ledger green", "#0c3b2e"], ["ink", "Ink minimal", "#1a1a1a"], ["royal", "Royal indigo", "#2b2a6b"]];
 const EXPENSE_CATS = ["Software & tools","Hosting & domains","Contractor help","Marketing","Travel","Office & supplies","Taxes & fees","Other"];
 const $ = (s, r=document) => r.querySelector(s);
 const $$ = (s, r=document) => [...r.querySelectorAll(s)];
@@ -41,7 +43,7 @@ function sampleState() {
   const exp = (daysAgo, category, rupees, note) => ({ id: uid(), date: BK.addDays(today(), -daysAgo), category, amount: paise(rupees), note });
   return {
     seq: 111,
-    business: { name:"Aarav Design Studio", address:"CG Road, Ahmedabad, Gujarat", gstin:"", state:"Gujarat", email:"hello@example.com", upi:"yourstudio@okbank", bank:"", prefix:"INV-", terms:"Payment due within 14 days. Thank you for your business." },
+    business: { name:"Aarav Design Studio", address:"CG Road, Ahmedabad, Gujarat", gstin:"", state:"Gujarat", email:"hello@example.com", upi:"yourstudio@okbank", bank:"", prefix:"INV-", theme:"classic", terms:"Payment due within 14 days. Thank you for your business." },
     clients: [
       { id:c1, name:"Sharma Textiles", contact:"Priya Sharma", email:"priya@example.com", phone:"", address:"Surat, Gujarat", gstin:"", state:"Gujarat" },
       { id:c2, name:"Northwind Retail", contact:"Alex Morgan", email:"alex@example.com", phone:"", address:"Mumbai, Maharashtra", gstin:"", state:"Maharashtra" },
@@ -88,14 +90,22 @@ function sampleState() {
     ]
   };
 }
-let state;
-try { state = JSON.parse(localStorage.getItem(KEY)) || sampleState(); }
-catch { state = sampleState(); }
-if (!state.business || !Array.isArray(state.invoices)) state = sampleState();
-/* Backward compatibility with v0.1/v0.2 saved data. */
+/* v0.4.0 multi-business: localStorage holds a root object with one
+   workspace per business (own letterhead, clients, invoices, expenses).
+   `state` always points at the active workspace, so the rest of the app
+   reads state.business / state.invoices exactly as before. v0.1-v0.3
+   single-business data and backups migrate into one workspace. */
+function blankWorkspace(name) {
+  return { id: uid(), seq: 101,
+    business: { name: name || "New business", address: "", gstin: "", state: "Gujarat",
+      email: "", upi: "", bank: "", prefix: "INV-", theme: "classic",
+      terms: "Payment due within 14 days. Thank you for your business." },
+    clients: [], invoices: [], expenses: [] };
+}
 function normaliseState(s) {
   if (!Array.isArray(s.clients)) s.clients = [];
   if (!Array.isArray(s.expenses)) s.expenses = [];
+  if (!s.business.theme) s.business.theme = "classic";
   s.invoices.forEach(i => {
     if (!Array.isArray(i.payments)) i.payments = [];
     if (typeof i.amountReceived !== "number")
@@ -104,9 +114,47 @@ function normaliseState(s) {
   });
   return s;
 }
-normaliseState(state);
-const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+function migrateRoot(data) {
+  if (data && Array.isArray(data.workspaces) && data.workspaces.length) {
+    data.workspaces.forEach(w => { if (!w.id) w.id = uid(); normaliseState(w); });
+    if (!data.workspaces.some(w => w.id === data.activeId)) data.activeId = data.workspaces[0].id;
+    return data;
+  }
+  if (data && data.business && Array.isArray(data.invoices)) {
+    const ws = normaliseState(data); ws.id = ws.id || uid();
+    return { version: 2, activeId: ws.id, workspaces: [ws] };
+  }
+  const ws = normaliseState(sampleState()); ws.id = uid();
+  return { version: 2, activeId: ws.id, workspaces: [ws] };
+}
+let root;
+try { root = migrateRoot(JSON.parse(localStorage.getItem(KEY))); }
+catch { root = migrateRoot(null); }
+let state = root.workspaces.find(w => w.id === root.activeId);
+const save = () => localStorage.setItem(KEY, JSON.stringify(root));
 save();
+function switchBusiness(id) {
+  const ws = root.workspaces.find(w => w.id === id);
+  if (!ws || ws === state) { refreshChrome(); return; }
+  root.activeId = id; state = ws; draft = null; editingId = null;
+  save(); toast("Switched to " + (ws.business.name || "business"));
+  show(view === "editor" ? "dashboard" : view);
+}
+function addBusiness() {
+  const ws = blankWorkspace("New business");
+  root.workspaces.push(ws);
+  switchBusiness(ws.id);
+  show("settings");
+  toast("New business added — fill in its details");
+}
+function deleteBusiness(id) {
+  if (root.workspaces.length < 2) return;
+  const ws = root.workspaces.find(w => w.id === id);
+  if (!confirm(`Delete business "${ws.business.name}" and ALL its invoices, clients and expenses from this browser? This cannot be undone.`)) return;
+  root.workspaces = root.workspaces.filter(w => w.id !== id);
+  if (state.id === id) { state = root.workspaces[0]; root.activeId = state.id; }
+  save(); show("settings"); toast("Business deleted");
+}
 
 let view = "dashboard", statusFilter = "all", editingId = null, draft = null;
 
@@ -184,6 +232,17 @@ function generateNext(inv) {
 function refreshChrome() {
   const b = state.business;
   $("#sideBiz").innerHTML = `${avatar(b.name)}<div><strong>${esc(b.name || "Your business")}</strong><small>${esc(b.state || "")}${b.gstin ? " · GSTIN saved" : " · add GSTIN in Settings"}</small></div>`;
+  const sel = $("#bizSwitch");
+  if (sel) {
+    const sig = root.workspaces.map(w => w.id + ":" + w.business.name).join("|");
+    if (sel.dataset.sig !== sig) {
+      sel.innerHTML = root.workspaces.map(w =>
+        `<option value="${w.id}">${esc(w.business.name || "Business")}</option>`).join("");
+      sel.dataset.sig = sig;
+    }
+    sel.value = state.id;
+    sel.style.display = root.workspaces.length > 1 ? "" : "none";
+  }
   const open = state.invoices.filter(i => i.status !== "draft" && balanceOf(i) > 0).length;
   $("#navInvoiceCount").textContent = open || "";
   $("#navClientCount").textContent = state.clients.length || "";
@@ -213,6 +272,9 @@ function show(v) {
   window.scrollTo({ top: 0 });
 }
 $$(".nav").forEach(b => b.addEventListener("click", () => show(b.dataset.view)));
+$("#bizSwitch").addEventListener("change", e => switchBusiness(e.target.value));
+$("#sideBiz").addEventListener("click", () => show("settings"));
+$("#sideBiz").title = "Business settings — switch or add businesses";
 
 function invoiceRows(list, emptyMsg) {
   if (!list.length) return `<div class="empty"><div class="empty-mark">${icon("invoice")}</div><h3>${emptyMsg || "No invoices here yet"}</h3><p>Press <strong>N</strong> or “New invoice” to bill your first client — it takes about a minute.</p><button class="primary" data-empty-new>+ New invoice</button></div>`;
@@ -519,6 +581,7 @@ function renderClients() {
   }));
 }
 $("#addClientBtn").addEventListener("click", () => clientModal(null));
+$("#importClientsBtn").addEventListener("click", () => importModal("clients"));
 
 /* Client statement — printable account summary. */
 function statementModal(clientId) {
@@ -542,6 +605,7 @@ function statementModal(clientId) {
         <td class="right"><strong>${inr(receivedC)}</strong></td><td class="right"><strong>${inr(owed)}</strong></td><td></td></tr>
       </tbody></table>` : `<p class="muted" style="margin-top:14px">No sent invoices for this client yet.</p>`}
       <p style="margin:16px 0 0"><strong>Balance payable: ${inr(owed)}</strong>${owed && state.business.upi ? `<br><span class="muted">Pay via UPI: ${esc(state.business.upi)}</span>` : ""}</p>
+      ${owed > 0 && state.business.upi ? `<div class="pay" style="display:flex;gap:16px;align-items:center;margin-top:14px"><div class="pay-qr">${window.BKQR.svg(BK.upiLink(state.business, { number: "statement" }, owed), { label: "UPI QR code to pay " + inr(owed) })}<span>Scan to pay<br><strong>${inr(owed)}</strong></span></div><div><strong>Pay the balance via UPI</strong><br><span class="upi-id">${esc(state.business.upi)}</span><br><small>Scan with any UPI app — the amount is filled in for you.</small></div></div>` : ""}
     </div>
     <div class="modal-actions">
       <button type="button" class="ghost" id="stmtCopy">Copy summary</button>
@@ -714,6 +778,7 @@ function openEditor(id, clientId) {
   if (id) draft = JSON.parse(JSON.stringify(state.invoices.find(i => i.id === id)));
   else draft = { id: uid(), number: state.business.prefix + state.seq, clientId: clientId || (state.clients[0] || {}).id || "", date: today(), due: BK.addDays(today(), 14), placeOfSupply: "", status: "draft", discountPct: 0, notes: "", payments: [], amountReceived: 0, recurring: false, items: [{ desc:"", sac:"998314", qty:1, rate:0, gst:18 }] };
   if (!Array.isArray(draft.payments)) draft.payments = [];
+  if (!draft.theme) draft.theme = state.business.theme || "classic";
   const c = state.clients.find(x => x.id === draft.clientId);
   if (!draft.placeOfSupply) draft.placeOfSupply = (c && c.state) || state.business.state || "Gujarat";
   show("editor"); renderEditorForm();
@@ -776,6 +841,7 @@ function renderEditorForm() {
       ${draft.recurring ? `<button type="button" class="ghost" id="f-gennext">↻ Generate next month</button>` : ""}
       <button type="submit" class="primary">Save invoice (Ctrl+S)</button>
     </div>`;
+  renderThemePicker();
   renderItemRows(); renderPaymentRows(); updatePreview();
   const sync = () => {
     draft.clientId = $("#f-client").value; draft.number = $("#f-number").value;
@@ -803,6 +869,14 @@ function renderEditorForm() {
     toast("Payment recorded — " + inr(Math.max(balanceOf(draft), 0)) + " balance due");
   });
   f.onsubmit = e => { e.preventDefault(); saveDraft(); };
+}
+function renderThemePicker() {
+  const box = $("#themePicker"); if (!box || !draft) return;
+  box.innerHTML = `<span class="theme-label">Invoice theme</span>` + THEMES.map(([key, label, color]) =>
+    `<button type="button" class="theme-swatch ${draft.theme === key ? "active" : ""}" data-theme="${key}" title="${label}" aria-label="${label} theme"><i style="background:${color}"></i>${label}</button>`).join("");
+  $$("[data-theme]", box).forEach(b => b.addEventListener("click", () => {
+    draft.theme = b.dataset.theme; renderThemePicker(); updatePreview();
+  }));
 }
 function renderPaymentRows() {
   const box = $("#f-payments"); if (!box) return;
@@ -843,6 +917,7 @@ function renderItemRows() {
 function saveDraft(stay) {
   if (!draft.clientId) { toast("Add a client first"); return; }
   draft.amountReceived = receivedOf(draft);
+  if (!draft.theme) draft.theme = state.business.theme || "classic";
   if (draft.status !== "draft" && totals(draft).grand > 0 && balanceOf(draft) <= 0) draft.status = "paid";
   const idx = state.invoices.findIndex(i => i.id === draft.id);
   if (idx >= 0) state.invoices[idx] = JSON.parse(JSON.stringify(draft));
@@ -864,6 +939,9 @@ function updatePreview() {
     <div class="grand"><span>Total</span><span>${inr(t.grand)}</span></div>
     ${rec > 0 ? `<div><span>Amount received</span><span>− ${inr(rec)}</span></div>
     <div class="grand balance"><span>Balance due</span><span>${inr(Math.max(bal, 0))}</span></div>` : ""}`;
+  $("#invoicePreview").className = "sheet theme-" + (draft.theme || b.theme || "classic");
+  const qrSvg = (b.upi && bal > 0 && !paidOff)
+    ? window.BKQR.svg(upiLink(draft), { label: "UPI QR code to pay " + inr(bal) }) : "";
   $("#invoicePreview").innerHTML = `
     <div class="sheet-band"></div>
     <div class="sheet-inner">
@@ -895,9 +973,11 @@ function updatePreview() {
     </div>
     <p class="words"><strong>Amount in words:</strong> ${amountInWords((partial ? bal : t.grand) / 100)}${partial ? " (balance due)" : ""}</p>
     ${draft.notes ? `<p>${esc(draft.notes)}</p>` : ""}
-    ${(b.upi || b.bank) && !paidOff ? `<div class="pay"><div>
+    ${(b.upi || b.bank) && !paidOff ? `<div class="pay">
+      ${qrSvg ? `<div class="pay-qr">${qrSvg}<span>Scan to pay<br><strong>${inr(Math.max(bal, 0))}</strong></span></div>` : ""}
+      <div>
       <strong>Pay ${partial ? "the balance " : ""}via UPI${b.bank ? " / bank" : ""}</strong>
-      ${b.upi ? `<br><span class="upi-id">${esc(b.upi)}</span><br><small>Open any UPI app, pay to this ID, and mention ${esc(draft.number)} in the note.</small>` : ""}
+      ${b.upi ? `<br><span class="upi-id">${esc(b.upi)}</span><br><small>${qrSvg ? "Scan the QR with any UPI app — amount and invoice number are filled in. Or pay to this ID" : "Open any UPI app, pay to this ID"}, and mention ${esc(draft.number)} in the note.</small>` : ""}
       ${b.bank ? `<br>${esc(b.bank)}` : ""}</div></div>` : ""}
     <p class="muted" style="margin-top:18px">${esc(b.terms)}</p>
     <p class="signoff">For ${esc(b.name)}<br><span class="sig-line"><span class="muted">Authorised signatory</span></span></p>
@@ -933,18 +1013,36 @@ function renderSettings() {
       <label>State<select name="state">${STATES.map(s => `<option ${s === b.state ? "selected" : ""}>${s}</option>`).join("")}</select></label></div>
       <div class="form-row"><label>Email<input name="email" type="email" value="${esc(b.email)}"></label>
       <label>Invoice prefix<input name="prefix" value="${esc(b.prefix)}"></label></div>
-      <label>UPI ID (for pay link)<input name="upi" placeholder="yourname@okbank" value="${esc(b.upi)}"></label>
+      <label>UPI ID (for pay link + QR on invoice)<input name="upi" placeholder="yourname@okbank" value="${esc(b.upi)}"></label>
+      <label>Default invoice theme<select name="theme">${THEMES.map(([k, label]) => `<option value="${k}" ${k === (b.theme || "classic") ? "selected" : ""}>${label}</option>`).join("")}</select></label>
       <label>Bank details (shown on invoice)<textarea name="bank" rows="2">${esc(b.bank)}</textarea></label>
       <label>Default terms<textarea name="terms" rows="2">${esc(b.terms)}</textarea></label>
       <button class="primary" style="justify-self:start">Save settings</button>
     </form>
     <div>
+    <div class="card" style="margin-bottom:14px"><h3>Your businesses</h3>
+      <p class="card-sub">Run more than one business? Each has its own letterhead, GSTIN, UPI ID, clients, invoices and expenses — switch any time, no plan upgrade.</p>
+      <div class="biz-list">
+      ${root.workspaces.map(w => `<div class="biz-row ${w.id === state.id ? "active" : ""}">
+        ${avatar(w.business.name)}
+        <div class="biz-row-main"><strong>${esc(w.business.name || "Business")}</strong>
+        <small>${w.invoices.length} invoices · ${w.clients.length} clients${w.business.gstin ? " · GSTIN saved" : ""}</small></div>
+        ${w.id === state.id ? `<span class="badge b-paid">Active</span>` : `<button class="mini" data-biz-switch="${w.id}">Switch</button>`}
+        ${root.workspaces.length > 1 ? `<button class="mini danger" data-biz-del="${w.id}">Delete</button>` : ""}
+      </div>`).join("")}
+      </div>
+      <button class="ghost" id="s-addbiz" style="margin-top:12px">+ Add another business</button>
+    </div>
     <div class="card"><h3>Your data</h3>
-      <p class="card-sub">Stored only in this browser (localStorage): ${state.invoices.length} invoices · ${state.clients.length} clients · ${state.expenses.length} expenses. Export a backup regularly — clearing browser data erases it.</p>
+      <p class="card-sub">Stored only in this browser (localStorage)${root.workspaces.length > 1 ? ` across ${root.workspaces.length} businesses` : ""}: ${state.invoices.length} invoices · ${state.clients.length} clients · ${state.expenses.length} expenses in <strong>${esc(b.name)}</strong>. Export a backup regularly — clearing browser data erases it.</p>
       <div class="data-actions">
-        <button class="ghost" id="s-backup">⬇ Backup all data (JSON)</button>
+        <button class="ghost" id="s-backup">⬇ Backup all data (JSON, all businesses)</button>
         <button class="ghost" id="s-import">⬆ Restore from backup (JSON)</button>
+        <button class="ghost" id="s-import-clients">⬆ Import clients (CSV)</button>
+        <button class="ghost" id="s-import-invoices">⬆ Import invoices (CSV)</button>
         <button class="ghost" id="s-csv">⬇ Export invoices (CSV for CA / Excel)</button>
+        <button class="ghost" id="s-gstr">⬇ GSTR-1 style export (CSV for your CA)</button>
+        <button class="ghost" id="s-hsn">⬇ HSN/SAC summary (CSV)</button>
         <button class="ghost" id="s-xcsv">⬇ Export expenses (CSV)</button>
       </div>
       <div class="settings-note">
@@ -955,6 +1053,9 @@ function renderSettings() {
           <li><strong>Recurring:</strong> tick “Recurring monthly” on a retainer, then “Generate next” each month.</li>
           <li><strong>Expenses:</strong> log what the business spends; the dashboard shows cash profit kept.</li>
           <li><strong>Search:</strong> press <strong>/</strong> and type a client, invoice number, status or amount (try 32500).</li>
+          <li><strong>UPI QR:</strong> add your UPI ID above and every invoice prints a scannable QR for the exact balance due.</li>
+          <li><strong>Themes:</strong> pick Ledger green, Ink minimal or Royal indigo per invoice in the editor.</li>
+          <li><strong>Moving from another tool?</strong> Import clients and invoices from CSV; export GSTR-1 style rows for your CA.</li>
         </ul>
       </div>
       <p class="muted" style="margin-top:16px">Shortcuts: <strong>N</strong> new invoice · <strong>/</strong> search · <strong>Ctrl+S</strong> save in editor.</p>
@@ -971,14 +1072,21 @@ function renderSettings() {
     e.preventDefault(); Object.assign(state.business, Object.fromEntries(new FormData(e.target)));
     save(); refreshChrome(); toast("Settings saved");
   });
+  $$("[data-biz-switch]").forEach(btn => btn.addEventListener("click", () => switchBusiness(btn.dataset.bizSwitch)));
+  $$("[data-biz-del]").forEach(btn => btn.addEventListener("click", () => deleteBusiness(btn.dataset.bizDel)));
+  $("#s-addbiz").addEventListener("click", addBusiness);
+  $("#s-import-clients").addEventListener("click", () => importModal("clients"));
+  $("#s-import-invoices").addEventListener("click", () => importModal("invoices"));
+  $("#s-gstr").addEventListener("click", exportGstr);
+  $("#s-hsn").addEventListener("click", exportHsn);
   $("#s-backup").addEventListener("click", backup);
   $("#s-csv").addEventListener("click", exportCsv);
   $("#s-xcsv").addEventListener("click", exportExpensesCsv);
   $("#s-import").addEventListener("click", () => $("#importFile").click());
-  $("#s-sample").addEventListener("click", () => { if (confirm("Replace current data with sample data?")) { state = sampleState(); save(); show("dashboard"); toast("Sample data loaded"); } });
-  $("#s-clear").addEventListener("click", () => { if (confirm("Erase ALL invoices, clients, expenses and settings from this browser?")) { state = sampleState(); state.invoices = []; state.clients = []; state.expenses = []; save(); show("dashboard"); toast("All data erased"); } });
+  $("#s-sample").addEventListener("click", () => { if (confirm("Replace this business's data with sample data?")) { const id = state.id; Object.assign(state, sampleState(), { id }); normaliseState(state); save(); show("dashboard"); toast("Sample data loaded"); } });
+  $("#s-clear").addEventListener("click", () => { if (confirm("Erase ALL invoices, clients and expenses of this business from this browser?")) { state.invoices = []; state.clients = []; state.expenses = []; save(); show("dashboard"); toast("Business data erased"); } });
 }
-function backup() { download("billkhaata-backup-" + today() + ".json", JSON.stringify(state, null, 2)); toast("Backup downloaded"); }
+function backup() { download("billkhaata-backup-" + today() + ".json", JSON.stringify(root, null, 2)); toast("Backup downloaded (all businesses)"); }
 function exportCsv() {
   const rows = [["Invoice","Client","Date","Due","Status","Place of supply","Taxable","GST","Total","Received","Balance due","Recurring"]];
   state.invoices.forEach(i => { const t = totals(i); rows.push([i.number, clientOf(i).name, i.date, i.due, effStatus(i), i.placeOfSupply, (t.taxable/100).toFixed(2), (t.tax/100).toFixed(2), (t.grand/100).toFixed(2), (receivedOf(i)/100).toFixed(2), (Math.max(balanceOf(i),0)/100).toFixed(2), i.recurring ? "monthly" : ""]); });
@@ -992,11 +1100,14 @@ $("#importFile").addEventListener("change", e => {
   file.text().then(text => {
     try {
       const data = JSON.parse(text);
-      if (!data.business || !Array.isArray(data.invoices) || !Array.isArray(data.clients)) throw new Error("bad file");
-      state = normaliseState(data); save(); show("dashboard"); toast("Backup restored");
+      const ok = (Array.isArray(data.workspaces) && data.workspaces.length && data.workspaces[0].business)
+        || (data.business && Array.isArray(data.invoices));
+      if (!ok) throw new Error("bad file");
+      root = migrateRoot(data);
+      state = root.workspaces.find(w => w.id === root.activeId);
+      save(); show("dashboard"); toast("Backup restored");
     } catch { toast("That file is not a BillKhaata backup"); }
-  });
-  e.target.value = "";
+  }).finally(() => { e.target.value = ""; });
 });
 
 document.addEventListener("keydown", e => {
@@ -1007,5 +1118,102 @@ document.addEventListener("keydown", e => {
   if (e.key === "/") { e.preventDefault(); $("#globalSearch").focus(); }
   if (e.key === "Escape") closeModal();
 });
+
+/* ---------- CSV import + GSTR export (v0.4.0) ---------- */
+const CSV_TEMPLATES = {
+  clients: "name,contact,email,phone,gstin,address,state\nSharma Textiles,Priya Sharma,priya@example.com,,24ABCDE1234F1Z5,Surat,Gujarat\n",
+  invoices: "invoice number,client,date,due date,description,hsn/sac,qty,rate,gst %,status,place of supply\nINV-201,Sharma Textiles,2026-12-01,2026-12-15,Website design,998314,1,45000,18,paid,Gujarat\n"
+};
+function importModal(kind) {
+  const isClients = kind === "clients";
+  $("#modalCard").innerHTML = `<form id="importForm"><h3>Import ${kind} from CSV</h3>
+    <p class="muted" style="margin:0">${isClients
+      ? "Bring your client list from Excel or another billing tool. Columns recognised: <strong>name</strong> (required), contact, email, phone, gstin, address, state. Duplicates (same GSTIN or same name) are skipped."
+      : "Bring past invoices from Excel or another billing tool — one row per invoice. Columns recognised: <strong>client</strong> (required), invoice number, date, due date, description, hsn/sac, qty, rate (or amount), gst %, status, place of supply. Unknown clients are created; invoice numbers you already have are skipped."}</p>
+    <p class="muted" style="margin:0;font-size:13px">Dates can be 2026-12-31 or 31/12/2026. Everything is read locally — the file never leaves this browser.</p>
+    <div id="importResult"></div>
+    <input type="file" id="importCsvFile" accept=".csv,text/csv" class="hidden">
+    <div class="modal-actions">
+      <button type="button" class="ghost" id="imp-template">⬇ Download template</button>
+      <button type="button" class="ghost" id="cancelModal">Close</button>
+      <button type="button" class="primary" id="imp-choose">Choose CSV file</button>
+    </div></form>`;
+  $("#modal").classList.remove("hidden");
+  $("#cancelModal").addEventListener("click", closeModal);
+  $("#imp-template").addEventListener("click", () =>
+    download(`billkhaata-${kind}-template.csv`, CSV_TEMPLATES[kind], "text/csv"));
+  $("#imp-choose").addEventListener("click", () => $("#importCsvFile").click());
+  $("#importCsvFile").addEventListener("change", e => {
+    const file = e.target.files[0]; if (!file) return;
+    file.text().then(text => {
+      const { rows } = BK.parseCsv(text);
+      const result = isClients ? importClients(rows) : importInvoices(rows);
+      $("#importResult").innerHTML = `<div class="insight" style="margin-top:4px">${icon("collected")}<p>${result}</p></div>`;
+      save(); refreshChrome();
+      if (view === "clients") renderClients();
+      if (view === "invoices") renderInvoices();
+      if (view === "dashboard") renderDashboard();
+    }).catch(() => toast("Could not read that file"))
+      .finally(() => { e.target.value = ""; });
+  });
+}
+function importClients(rows) {
+  let added = 0, skipped = 0;
+  const keyOf = c => (c.gstin ? "g:" + c.gstin.toUpperCase() : "n:" + c.name.trim().toLowerCase());
+  const seen = new Set(state.clients.map(keyOf));
+  rows.forEach(row => {
+    const c = BK.clientFromCsvRow(row);
+    if (!c) { skipped++; return; }
+    if (seen.has(keyOf(c))) { skipped++; return; }
+    if (!STATES.includes(c.state)) c.state = state.business.state || "Gujarat";
+    state.clients.push({ id: uid(), ...c });
+    seen.add(keyOf(c)); added++;
+  });
+  return `<strong>${added} client${added === 1 ? "" : "s"} imported</strong>${skipped ? `, ${skipped} skipped (duplicate or missing name)` : ""}.`;
+}
+function importInvoices(rows) {
+  let added = 0, skipped = 0, newClients = 0;
+  const numbers = new Set(state.invoices.map(i => i.number));
+  rows.forEach(row => {
+    const inv = BK.invoiceFromCsvRow(row);
+    if (!inv) { skipped++; return; }
+    if (!inv.number) inv.number = state.business.prefix + (state.seq++);
+    if (numbers.has(inv.number)) { skipped++; return; }
+    let client = state.clients.find(c => c.name.trim().toLowerCase() === inv.clientName.trim().toLowerCase());
+    if (!client) {
+      client = { id: uid(), name: inv.clientName, contact: "", email: "", phone: "",
+        address: "", gstin: "", state: STATES.includes(inv.placeOfSupply) ? inv.placeOfSupply : (state.business.state || "Gujarat") };
+      state.clients.push(client); newClients++;
+    }
+    const date = inv.date || today();
+    const record = { id: uid(), number: inv.number, clientId: client.id, date,
+      due: inv.due || BK.addDays(date, 14),
+      placeOfSupply: STATES.includes(inv.placeOfSupply) ? inv.placeOfSupply : (client.state || state.business.state || "Gujarat"),
+      status: inv.status, discountPct: inv.discountPct || 0, notes: inv.notes || "",
+      payments: [], amountReceived: 0, recurring: false,
+      theme: state.business.theme || "classic", items: inv.items };
+    if (record.status === "paid") {
+      const grand = totals(record).grand;
+      record.payments = [{ id: uid(), date, amount: grand, note: "Imported as paid" }];
+      record.amountReceived = grand;
+    }
+    state.invoices.unshift(record);
+    numbers.add(record.number); added++;
+  });
+  return `<strong>${added} invoice${added === 1 ? "" : "s"} imported</strong>${newClients ? `, ${newClients} new client${newClients === 1 ? "" : "s"} created` : ""}${skipped ? `, ${skipped} skipped (duplicate number or missing client)` : ""}.`;
+}
+function exportGstr() {
+  const byId = Object.fromEntries(state.clients.map(c => [c.id, c]));
+  const rows = BK.gstr1Rows(state.invoices, byId, state.business.state);
+  if (rows.length < 2) { toast("No sent invoices to export yet"); return; }
+  download("billkhaata-gstr1-" + today() + ".csv", BK.toCsv(rows), "text/csv");
+  toast("GSTR-1 style CSV exported — share it with your CA");
+}
+function exportHsn() {
+  const rows = BK.hsnSummaryRows(state.invoices, state.business.state);
+  if (rows.length < 2) { toast("No sent invoices to summarise yet"); return; }
+  download("billkhaata-hsn-summary-" + today() + ".csv", BK.toCsv(rows), "text/csv");
+  toast("HSN/SAC summary exported");
+}
 
 show("dashboard");

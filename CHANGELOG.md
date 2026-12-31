@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0 — 2026-12-31
+- **Scannable UPI QR on every invoice** (and on client statements): a real QR code encoding the `upi://pay` payload for the exact balance due, printed on the invoice sheet. The encoder (`js/qr.js`) is original, dependency-free (byte mode, ECC level M, versions 1–10), unit-tested for Reed-Solomon syndromes and format/version bit known-answers, and verified by decoding rendered codes with an independent QR decoder.
+- **3 invoice themes** — Ledger green, Ink minimal, Royal indigo — selectable per invoice in the editor with a per-business default; print/PDF matches the preview.
+- **Multiple businesses**: each business is its own workspace (letterhead, GSTIN, UPI ID, clients, invoices, expenses) with a top-bar switcher and Settings management (add/switch/delete). v0.1–v0.3 data and backups migrate automatically into one workspace; JSON backup/restore now covers all businesses.
+- **CSV import** for clients and invoices (templates included, flexible header spellings, quoted fields, DD/MM/YYYY dates, duplicate skipping, unknown clients created, paid invoices keep a payment trail).
+- **GSTR-1 style export + HSN/SAC summary** CSVs: rate-wise rows with recipient GSTIN, place-of-supply state codes, CGST/SGST vs IGST split; drafts excluded.
+- README now tells the story honestly: why it was built instead of paying for myBillBook (Plus ₹291/month, 1 business) or Zoho Books (Standard ₹749/org/month billed annually) — prices checked on the official pricing pages on 2026-12-31 — with an explicit disclosure that AI (Muse) helped write the code under Saif's direction, and a comparison table that says where paid tools win.
+- Tests grew 23 → 32 (`node tests/math.test.js`). Mobile invoice sheet no longer overflows small screens.
+
 ## 0.3.0 — 2026-12-30
 - Complete design overhaul (see `docs/design.md`): design tokens on warm paper, hand-drawn inline SVG icon set, sidebar with icons/count badges/business identity, global search with live results, stat cards with month-over-month deltas + sparklines, SVG cash-flow chart (billed bars + collected line, gridlines, tooltips), follow-up rows with due chips, richer client cards, numbered editor sections, letterhead A4 invoice sheet with PAID stamp, polished modals/toasts/empty states, mobile bottom navigation, print stylesheet for invoice and statement.
 - **Overdue aging buckets** on the dashboard: outstanding split into not due / 1–30 / 31–60 / 60+ days overdue (segmented bar + counts + amounts, biggest single balance called out).

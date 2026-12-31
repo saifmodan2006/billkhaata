@@ -189,7 +189,185 @@
     return { subject, body: lines.join("\n") };
   }
 
+  /* ---- v0.4.0: CSV import, GSTR-1 / HSN export ---- */
+  /* GST state codes (place-of-supply codes used in GSTR-1). */
+  const STATE_CODES = {
+    "Jammu and Kashmir": "01", "Himachal Pradesh": "02", "Punjab": "03",
+    "Chandigarh": "04", "Uttarakhand": "05", "Haryana": "06", "Delhi": "07",
+    "Rajasthan": "08", "Uttar Pradesh": "09", "Bihar": "10", "Sikkim": "11",
+    "Arunachal Pradesh": "12", "Nagaland": "13", "Manipur": "14", "Mizoram": "15",
+    "Tripura": "16", "Meghalaya": "17", "Assam": "18", "West Bengal": "19",
+    "Jharkhand": "20", "Odisha": "21", "Chhattisgarh": "22", "Madhya Pradesh": "23",
+    "Gujarat": "24", "Dadra and Nagar Haveli and Daman and Diu": "26",
+    "Maharashtra": "27", "Karnataka": "29", "Goa": "30", "Lakshadweep": "31",
+    "Kerala": "32", "Tamil Nadu": "33", "Puducherry": "34",
+    "Andaman and Nicobar Islands": "35", "Telangana": "36",
+    "Andhra Pradesh": "37", "Ladakh": "38"
+  };
+  const placeOfSupplyLabel = state =>
+    STATE_CODES[state] ? `${STATE_CODES[state]}-${state}` : (state || "");
+
+  /* Minimal RFC-4180 CSV reader: quoted fields, "" escapes, CRLF, BOM.
+     Returns {headers, rows} with headers normalised (lowercase, trimmed)
+     and each row an object keyed by those headers. */
+  function parseCsv(text) {
+    const src = String(text || "").replace(/^\uFEFF/, "");
+    const records = [];
+    let row = [], field = "", inQuotes = false;
+    for (let i = 0; i < src.length; i++) {
+      const ch = src[i];
+      if (inQuotes) {
+        if (ch === '"') {
+          if (src[i + 1] === '"') { field += '"'; i++; }
+          else inQuotes = false;
+        } else field += ch;
+      } else if (ch === '"') inQuotes = true;
+      else if (ch === ",") { row.push(field); field = ""; }
+      else if (ch === "\n" || ch === "\r") {
+        if (ch === "\r" && src[i + 1] === "\n") i++;
+        row.push(field); field = "";
+        if (row.some(v => v.trim() !== "")) records.push(row);
+        row = [];
+      } else field += ch;
+    }
+    row.push(field);
+    if (row.some(v => v.trim() !== "")) records.push(row);
+    if (!records.length) return { headers: [], rows: [] };
+    const headers = records[0].map(h => h.trim().toLowerCase().replace(/\s+/g, " "));
+    const rows = records.slice(1).map(r => {
+      const obj = {};
+      headers.forEach((h, i) => { obj[h] = (r[i] == null ? "" : String(r[i])).trim(); });
+      return obj;
+    });
+    return { headers, rows };
+  }
+  const pick = (row, aliases) => {
+    for (const a of aliases) if (row[a]) return row[a];
+    return "";
+  };
+  /* One CSV row -> client fields, or null when there is no name.
+     Accepts the header spellings people actually export from other tools. */
+  function clientFromCsvRow(row) {
+    const name = pick(row, ["name", "client", "client name", "business", "business name", "company", "customer", "customer name"]);
+    if (!name) return null;
+    return {
+      name,
+      contact: pick(row, ["contact", "contact person", "contact name", "person"]),
+      email: pick(row, ["email", "email id", "e-mail"]),
+      phone: pick(row, ["phone", "whatsapp", "mobile", "phone number", "whatsapp number", "contact number"]),
+      address: pick(row, ["address", "billing address", "city"]),
+      gstin: pick(row, ["gstin", "gst", "gst number", "gstin/uin"]).toUpperCase(),
+      state: pick(row, ["state", "place of supply", "billing state"])
+    };
+  }
+  /* Dates as people write them: 2026-12-31, 31/12/2026, 31-12-2026. */
+  function parseCsvDate(s) {
+    const v = String(s || "").trim();
+    let m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (m) return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+    m = v.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);
+    if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+    return "";
+  }
+  const csvNumber = s => {
+    const n = parseFloat(String(s || "").replace(/[₹,\s]/g, ""));
+    return Number.isFinite(n) ? n : 0;
+  };
+  /* One CSV row -> a one-line-item invoice (the shape most tools export),
+     or null without a client name. "amount"/"total" without a rate is
+     treated as the line rate with the row's GST % (default 0). */
+  function invoiceFromCsvRow(row) {
+    const clientName = pick(row, ["client", "client name", "customer", "customer name", "name", "business", "company"]);
+    if (!clientName) return null;
+    const rateRaw = pick(row, ["rate", "price", "unit price", "rate (₹)", "amount", "total", "invoice amount"]);
+    const statusRaw = pick(row, ["status"]).toLowerCase();
+    const status = statusRaw.includes("paid") && !statusRaw.includes("partial") ? "paid"
+      : statusRaw.includes("draft") ? "draft" : "sent";
+    const date = parseCsvDate(pick(row, ["date", "invoice date", "issued", "issue date"]));
+    return {
+      number: pick(row, ["invoice", "invoice number", "invoice no", "invoice no.", "number", "bill number", "bill no"]),
+      clientName,
+      date,
+      due: parseCsvDate(pick(row, ["due", "due date", "payment due"])),
+      placeOfSupply: pick(row, ["place of supply", "state", "client state"]),
+      status,
+      discountPct: csvNumber(pick(row, ["discount", "discount %", "discount pct"])),
+      notes: pick(row, ["notes", "note", "remarks"]),
+      items: [{
+        desc: pick(row, ["description", "item", "item description", "service", "particulars"]) || "Services",
+        sac: pick(row, ["hsn/sac", "hsn", "sac", "hsn code", "sac code"]) || "998314",
+        qty: csvNumber(pick(row, ["qty", "quantity", "units"])) || 1,
+        rate: csvNumber(rateRaw),
+        gst: csvNumber(pick(row, ["gst", "gst %", "gst rate", "tax", "tax %", "tax rate"]))
+      }]
+    };
+  }
+
+  const csvCell = v => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
+  const toCsv = rows => rows.map(r => r.map(csvCell).join(",")).join("\n");
+  const rupees2 = p => (p / 100).toFixed(2);
+  const gstrDate = iso => {
+    if (!iso) return "";
+    const [y, m, d] = iso.split("-");
+    const mon = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][Number(m) - 1] || m;
+    return `${d}-${mon}-${y}`;
+  };
+  /* GSTR-1 style B2B/B2C invoice rows: one row per line item, rate-wise,
+     with CGST/SGST or IGST split by place of supply. Drafts excluded.
+     clientsById: {id: client}. Amounts in rupees with 2 decimals. */
+  function gstr1Rows(invoices, clientsById, businessState) {
+    const head = ["GSTIN/UIN of Recipient", "Receiver Name", "Invoice Number",
+      "Invoice date", "Invoice Value", "Place Of Supply", "Reverse Charge",
+      "Invoice Type", "Rate", "Taxable Value", "CGST", "SGST", "IGST"];
+    const rows = [head];
+    (invoices || []).filter(i => i.status !== "draft")
+      .slice().sort((a, b) => (a.date || "").localeCompare(b.date || ""))
+      .forEach(inv => {
+        const c = (clientsById || {})[inv.clientId] || {};
+        const t = totals(inv, businessState);
+        t.lines.forEach(l => {
+          const taxable = Math.round(l.base * (1 - (Number(inv.discountPct) || 0) / 100));
+          const cgst = t.intra ? Math.round(l.lineTax / 2) : 0;
+          const sgst = t.intra ? l.lineTax - cgst : 0;
+          const igst = t.intra ? 0 : l.lineTax;
+          rows.push([c.gstin || "", c.name || "", inv.number, gstrDate(inv.date),
+            rupees2(t.grand), placeOfSupplyLabel(inv.placeOfSupply), "N",
+            "Regular", Number(l.gst) || 0, rupees2(taxable),
+            rupees2(cgst), rupees2(sgst), rupees2(igst)]);
+        });
+      });
+    return rows;
+  }
+  /* HSN/SAC summary (the GSTR-1 Table 12 shape): grouped by code + rate. */
+  function hsnSummaryRows(invoices, businessState) {
+    const head = ["HSN/SAC", "Description", "UQC", "Total Quantity",
+      "Total Value", "Rate", "Taxable Value", "CGST", "SGST", "IGST"];
+    const groups = new Map();
+    (invoices || []).filter(i => i.status !== "draft").forEach(inv => {
+      const t = totals(inv, businessState);
+      t.lines.forEach(l => {
+        const key = `${l.sac || ""}|${Number(l.gst) || 0}`;
+        const g = groups.get(key) || { sac: l.sac || "", desc: l.desc || "", qty: 0,
+          rate: Number(l.gst) || 0, taxable: 0, cgst: 0, sgst: 0, igst: 0 };
+        const taxable = Math.round(l.base * (1 - (Number(inv.discountPct) || 0) / 100));
+        g.qty += Number(l.qty) || 0;
+        g.taxable += taxable;
+        if (t.intra) { const half = Math.round(l.lineTax / 2); g.cgst += half; g.sgst += l.lineTax - half; }
+        else g.igst += l.lineTax;
+        groups.set(key, g);
+      });
+    });
+    const rows = [head];
+    [...groups.values()].sort((a, b) => a.sac.localeCompare(b.sac) || a.rate - b.rate)
+      .forEach(g => rows.push([g.sac, g.desc, "OTH", g.qty,
+        rupees2(g.taxable + g.cgst + g.sgst + g.igst), g.rate,
+        rupees2(g.taxable), rupees2(g.cgst), rupees2(g.sgst), rupees2(g.igst)]));
+    return rows;
+  }
+
   return { paise, inr, inr0, totals, receivedOf, balanceOf, isPartial, effStatus,
            matchesStatus, addDays, addMonths, nextRecurring, recurringDueToGenerate,
-           upiLink, reminderText, whatsappUrl, daysBetween, agingBuckets, expenseSummary, searchMatches, invoiceEmailText };
+           upiLink, reminderText, whatsappUrl, daysBetween, agingBuckets, expenseSummary, searchMatches, invoiceEmailText,
+           STATE_CODES, placeOfSupplyLabel, parseCsv, clientFromCsvRow, invoiceFromCsvRow,
+           parseCsvDate, toCsv, gstr1Rows, hsnSummaryRows };
 });
